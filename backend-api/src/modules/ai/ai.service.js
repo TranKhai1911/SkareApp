@@ -464,11 +464,115 @@ async function getHistory(userId) {
   }
 }
 
+function extractConfidenceFromAdvice(adviceText) {
+  const text = String(adviceText || '');
+  const skinMatch = text.match(/loại da đạt\s+(\d+(?:[.,]\d+)?)\s*%/i);
+  const acneMatch = text.match(/mức độ mụn đạt\s+(\d+(?:[.,]\d+)?)\s*%/i);
+
+  const skinConf = skinMatch ? Number(skinMatch[1].replace(',', '.')) : null;
+  const acneConf = acneMatch ? Number(acneMatch[1].replace(',', '.')) : null;
+
+  let avgConf = null;
+  if (
+    skinConf !== null &&
+    acneConf !== null &&
+    Number.isFinite(skinConf) &&
+    Number.isFinite(acneConf)
+  ) {
+    avgConf = Number(((skinConf + acneConf) / 2).toFixed(1));
+  } else if (skinConf !== null && Number.isFinite(skinConf)) {
+    avgConf = Number(skinConf.toFixed(1));
+  } else if (acneConf !== null && Number.isFinite(acneConf)) {
+    avgConf = Number(acneConf.toFixed(1));
+  }
+
+  return {
+    skin_confidence: skinConf,
+    acne_confidence: acneConf,
+    confidence: avgConf,
+  };
+}
+
+async function getAdminHistory(query = {}) {
+  try {
+    const rows = await aiModel.findAllHistoryForAdmin({
+      search: query.search && String(query.search).trim() ? String(query.search).trim() : null,
+      skinType:
+        query.skin_type && String(query.skin_type).trim()
+          ? String(query.skin_type).trim()
+          : null,
+      acneLevel:
+        query.acne_level && String(query.acne_level).trim()
+          ? String(query.acne_level).trim()
+          : null,
+      scanMode:
+        query.scan_mode && String(query.scan_mode).trim()
+          ? String(query.scan_mode).trim()
+          : null,
+      limit: query.limit,
+    });
+
+    const data = rows.map((row) => ({
+      ...row,
+      ...extractConfidenceFromAdvice(row.advice_text),
+    }));
+
+    return { success: true, data };
+  } catch (error) {
+    console.error('Lỗi lấy lịch sử phân tích da mặt & mức độ mụn Admin:', error.message);
+    throw new AppError('Không thể tải lịch sử phân tích da mặt & mức độ mụn bằng AI !!!', 500, { success: false });
+  }
+}
+
+async function checkAiServiceStatus() {
+  const baseUrl = String(env.AI_SERVICE_URL || '').trim().replace(/\/+$/, '');
+  if (!baseUrl) {
+    return {
+      online: false,
+      http_status: null,
+      latency_ms: null,
+      checked_at: new Date().toISOString(),
+      message: 'Chưa cấu hình AI_SERVICE_URL',
+    };
+  }
+
+  const startedAt = Date.now();
+  try {
+    // Chấp nhận mọi mã HTTP < 500 để xác nhận tiến trình FastAPI đang phản hồi
+    const response = await axios.get(`${baseUrl}/`, {
+      timeout: 3000,
+      validateStatus: (status) => status < 500,
+    });
+    return {
+      online: true,
+      http_status: response.status,
+      latency_ms: Date.now() - startedAt,
+      checked_at: new Date().toISOString(),
+      message: 'Microservice AI đang hoạt động',
+    };
+  } catch (error) {
+    const isTimeout = error.code === 'ECONNABORTED';
+    return {
+      online: false,
+      http_status: error.response?.status || null,
+      latency_ms: Date.now() - startedAt,
+      checked_at: new Date().toISOString(),
+      message: isTimeout
+        ? 'AI Service phản hồi quá thời gian chờ'
+        : error.code === 'ECONNREFUSED'
+          ? 'AI Service chưa được bật'
+          : 'Không thể kết nối AI Service',
+    };
+  }
+}
+
 module.exports = {
   buildClinicalAdvice,
   analyzeSkin,
   analyzeSkinMultiview,
   getHistory,
+  getAdminHistory,
+  checkAiServiceStatus,
   callAiAnalyzeSingle,
   callAiAnalyzeMultiview,
   cleanupLocalFiles,

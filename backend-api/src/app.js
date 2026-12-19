@@ -14,6 +14,7 @@ const uploadRoutes = require('./modules/upload/upload.route');
 const userRoutes = require('./modules/user/user.route');
 const voucherRoutes = require('./modules/voucher/voucher.route');
 const cartRoutes = require('./modules/cart/cart.route');
+const statsRoutes = require('./modules/stats/stats.route');
 
 const app = express();
 
@@ -39,7 +40,6 @@ app.get('/', async (req, res) => {
   }
 });
 
-// Mount module routes trực tiếp tại app.js
 app.use('/api/auth', authRoutes);
 app.use('/api/addresses', addressRoutes);
 app.use('/api/products', productRoutes);
@@ -50,6 +50,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/vouchers', voucherRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/stats', statsRoutes);
 
 // Global error handler
 app.use(errorHandler);

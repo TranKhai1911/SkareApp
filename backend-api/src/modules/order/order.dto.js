@@ -93,8 +93,18 @@ function parseVietQRWebhookDto(body = {}) {
 }
 
 function parseUpdateStatusDto(body = {}) {
-  const nextStatus = body?.status?.toUpperCase();
-  const nextPaymentStatus = body?.payment_status?.toUpperCase() || null;
+  const nextStatus =
+    body?.status !== undefined && body?.status !== null
+      ? String(body.status).trim().toUpperCase()
+      : '';
+  const nextPaymentStatus =
+    body?.payment_status && String(body.payment_status).trim()
+      ? String(body.payment_status).trim().toUpperCase()
+      : null;
+  const cancelReason =
+    body?.cancel_reason && String(body.cancel_reason).trim()
+      ? String(body.cancel_reason).trim()
+      : null;
 
   if (!nextStatus || !VALID_STATUSES.includes(nextStatus)) {
     throw new AppError(
@@ -106,6 +116,7 @@ function parseUpdateStatusDto(body = {}) {
   return {
     nextStatus,
     nextPaymentStatus,
+    cancelReason,
   };
 }
 

@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nhật Ký Lịch Sử Soi Da AI - SKARE ADMIN</title>
+  <title>Lịch Sử Phân Tích Da Mặt & Mức Độ Mụn Bằng AI - SkareAdmin</title>
   <script src="../js/app-loader.js"></script>
 </head>
 
@@ -18,19 +18,47 @@
       <div class="app-content-area">
         <main class="admin-container">
 
-          <div class="admin-header-row">
+          <div class="admin-header-row flex-wrap gap-2">
             <div class="admin-header-left">
-              <div class="admin-tag">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> AI YOLOV8 LOGS
+              <div class="admin-tag mb-3">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> SKARE-AI
               </div>
-              <h1>Nhật Ký Lịch Sử Soi Da (View-Only)</h1>
+              <h1>Lịch Sử Phân Tích Da Mặt & Mức Độ Mụn Bằng AI (View-Only)</h1>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+              <span class="sk-badge" id="ai-service-status-badge" style="background: rgba(100, 116, 139, 0.14); color: #475569;">
+                ● Đang kiểm tra AI...
+              </span>
+              <button type="button" id="btn-refresh-ai-status" class="btn-sm-sk btn-soft-edit" title="Kiểm tra lại trạng thái AI Service">
+                <i class="fa-solid fa-rotate"></i>
+              </button>
             </div>
           </div>
 
           <div class="admin-card">
-            <div class="admin-card-header">
-              <h2>Nhật Ký Dữ Liệu Phân Tích Da Mặt AI YOLOv8</h2>
-              <span class="sk-badge sk-badge-success">● Microservice Đang Hoạt Động</span>
+            <div class="admin-card-header flex-wrap gap-2">
+              <h2 class="mb-0" id="ai-history-heading">Nhật Ký Dữ Liệu Phân Tích Da Mặt AI</h2>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <select id="ai-filter-skin" class="form-select form-select-sm" style="width: auto; min-width: 130px;">
+                  <option value="">Tất cả loại da</option>
+                  <option value="Oily">Da dầu (Oily)</option>
+                  <option value="Dry">Da khô (Dry)</option>
+                  <option value="Normal">Da thường (Normal)</option>
+                </select>
+                <select id="ai-filter-acne" class="form-select form-select-sm" style="width: auto; min-width: 145px;">
+                  <option value="">Tất cả mức mụn</option>
+                  <option value="Level_0">Level 0 (Sạch mụn)</option>
+                  <option value="Level_1">Level 1 (Nhẹ)</option>
+                  <option value="Level_2">Level 2 (Viêm/Mủ)</option>
+                </select>
+                <select id="ai-filter-mode" class="form-select form-select-sm" style="width: auto; min-width: 130px;">
+                  <option value="">Mọi chế độ</option>
+                  <option value="single">1 góc (Single)</option>
+                  <option value="multiview">3 góc (Multiview)</option>
+                </select>
+                <input type="text" id="ai-search-input" class="admin-search-input" placeholder="Tìm tên, email hoặc SĐT...">
+              </div>
             </div>
             <div class="table-responsive">
               <table class="sk-table">
@@ -42,59 +70,12 @@
                     <th>Loại Da</th>
                     <th>Cấp Độ Mụn</th>
                     <th>Độ Tin Cậy</th>
-                    <th>Sản Phẩm Đề Xuất</th>
+                    <th>Chế Độ &amp; Chi Tiết</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody id="ai-history-table-body">
                   <tr>
-                    <td>
-                      <img class="product-thumb"
-                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23e0f2fe'/%3E%3Ccircle cx='32' cy='28' r='11' fill='none' stroke='%230284c7' stroke-width='2.5'/%3E%3Cpath d='M16 52c2-9 9-13 16-13s14 4 16 13' fill='none' stroke='%230284c7' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M12 20v-6h6M46 14h6v6M12 44v6h6M52 44v6h-6' fill='none' stroke='%230e7490' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
-                        alt="Scan">
-                    </td>
-                    <td>
-                      <strong>Huỳnh Đặng Đại Hiếu</strong>
-                      <div class="text-secondary" style="font-size: 11px;">Client App Mobile</div>
-                    </td>
-                    <td>02/11/2026 14:15</td>
-                    <td><strong style="color: #e11d48;">Da Dầu / Hỗn Hợp Thiên Dầu</strong></td>
-                    <td><span class="skin-badge acne">Level 1 (Mụn cám, bã nhờn)</span></td>
-                    <td><span class="sk-badge sk-badge-success">96.8%</span></td>
-                    <td>CeraVe Foaming Cleanser (Đã mua)</td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      <img class="product-thumb"
-                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fef3c7'/%3E%3Ccircle cx='32' cy='28' r='11' fill='none' stroke='%23b45309' stroke-width='2.5'/%3E%3Cpath d='M16 52c2-9 9-13 16-13s14 4 16 13' fill='none' stroke='%23b45309' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M12 20v-6h6M46 14h6v6M12 44v6h6M52 44v6h-6' fill='none' stroke='%23d97706' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
-                        alt="Scan">
-                    </td>
-                    <td>
-                      <strong>Trần Khải</strong>
-                      <div class="text-secondary" style="font-size: 11px;">Client App Mobile</div>
-                    </td>
-                    <td>02/11/2026 11:22</td>
-                    <td><strong style="color: #b45309;">Da Nhạy Cảm Mụn Viêm</strong></td>
-                    <td><span class="skin-badge oil">Level 2 (Mụn bọc sưng đỏ)</span></td>
-                    <td><span class="sk-badge sk-badge-success">95.4%</span></td>
-                    <td>Bioderma Sébium Gel (Đã mua)</td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      <img class="product-thumb"
-                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23dcfce7'/%3E%3Ccircle cx='32' cy='28' r='11' fill='none' stroke='%2315803d' stroke-width='2.5'/%3E%3Cpath d='M16 52c2-9 9-13 16-13s14 4 16 13' fill='none' stroke='%2315803d' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M12 20v-6h6M46 14h6v6M12 44v6h6M52 44v6h-6' fill='none' stroke='%2310b981' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
-                        alt="Scan">
-                    </td>
-                    <td>
-                      <strong>Nguyễn Hoàng Yến</strong>
-                      <div class="text-secondary" style="font-size: 11px;">Client App Mobile</div>
-                    </td>
-                    <td>01/11/2026 19:40</td>
-                    <td><strong style="color: #0284c7;">Da Khô Thiếu Ẩm</strong></td>
-                    <td><span class="skin-badge dry">Level 0 (Không phát hiện mụn)</span></td>
-                    <td><span class="sk-badge sk-badge-success">98.2%</span></td>
-                    <td>La Roche-Posay B5+</td>
+                    <td colspan="7" class="text-center py-4 text-secondary">Đang tải lịch sử phân tích...</td>
                   </tr>
                 </tbody>
               </table>
@@ -104,6 +85,65 @@
         </main>
 
         <div id="layout-footer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-modals">
+    <div class="modal fade" id="modalAiDetail" tabindex="-1" aria-labelledby="modalAiDetailLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="modalAiDetailLabel">
+              <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i>
+              Chi Tiết Phân Tích Da <span id="ai-detail-id" style="color: #0284c7;"></span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <div id="ai-detail-images" class="row g-2 mb-3"></div>
+
+            <div class="detail-info-grid mb-3">
+              <div class="detail-info-item">
+                <div class="detail-info-label">Khách Hàng</div>
+                <div id="ai-detail-customer" class="detail-info-value">-</div>
+              </div>
+              <div class="detail-info-item">
+                <div class="detail-info-label">Thời Gian Soi</div>
+                <div id="ai-detail-time" class="detail-info-value">-</div>
+              </div>
+              <div class="detail-info-item">
+                <div class="detail-info-label">Loại Da</div>
+                <div id="ai-detail-skin" class="detail-info-value">-</div>
+              </div>
+              <div class="detail-info-item">
+                <div class="detail-info-label">Mức Độ Mụn</div>
+                <div id="ai-detail-acne" class="detail-info-value">-</div>
+              </div>
+              <div class="detail-info-item">
+                <div class="detail-info-label">Chế Độ Quét</div>
+                <div id="ai-detail-mode" class="detail-info-value">-</div>
+              </div>
+              <div class="detail-info-item">
+                <div class="detail-info-label">Độ Tin Cậy AI</div>
+                <div id="ai-detail-confidence" class="detail-info-value" style="color: #15803d;">-</div>
+              </div>
+            </div>
+
+            <div id="ai-detail-angles-wrap" class="d-none mb-3">
+              <div class="detail-info-label mb-2">Đối Chiếu Từng Góc Chụp</div>
+              <div id="ai-detail-angles" class="row g-2"></div>
+            </div>
+
+            <div class="detail-info-item">
+              <div class="detail-info-label mb-2">Lời Khuyên &amp; Phác Đồ AI</div>
+              <div id="ai-detail-advice" style="font-size: 13px; line-height: 1.55;"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

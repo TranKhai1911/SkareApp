@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bảng Điều Khiển Quản Trị Hệ Thống Skare</title>
+  <title>Bảng Điều Khiển - SkareAdmin</title>
   <script src="js/app-loader.js"></script>
 </head>
 
@@ -36,8 +36,9 @@
             <div class="col-12 col-sm-6 col-xl-3">
               <div class="metric-card tilt-3d border-teal">
                 <div class="metric-info">
-                  <h4>Tổng Doanh Thu Tháng 11</h4>
-                  <div class="metric-num">128.450.000 đ</div>
+                  <h4 id="kpi-month-label">Doanh Thu Thực Thu</h4>
+                  <div class="metric-num" id="kpi-month-revenue">...</div>
+                  <div class="text-secondary mt-1" id="kpi-month-orders" style="font-size: 13px;">Đang tải dữ liệu...</div>
                 </div>
                 <div class="metric-icon-circle">
                   <i class="fa-solid fa-sack-dollar"></i>
@@ -48,8 +49,9 @@
             <div class="col-12 col-sm-6 col-xl-3">
               <div class="metric-card tilt-3d border-blue">
                 <div class="metric-info">
-                  <h4>Đơn Hàng Mới Cần Duyệt</h4>
-                  <div class="metric-num">42 Đơn Hàng</div>
+                  <h4>Đơn Hàng Cần Xử Lý</h4>
+                  <div class="metric-num" id="kpi-pending-orders">...</div>
+                  <div class="text-secondary mt-1" id="kpi-pending-breakdown" style="font-size: 13px;">Chờ duyệt &amp; đang xử lý</div>
                 </div>
                 <div class="metric-icon-circle">
                   <i class="fa-solid fa-box-open"></i>
@@ -60,8 +62,9 @@
             <div class="col-12 col-sm-6 col-xl-3">
               <div class="metric-card tilt-3d border-orange">
                 <div class="metric-info">
-                  <h4>Lượt Khách Soi Da AI</h4>
-                  <div class="metric-num">1.824 Lượt</div>
+                  <h4>Phân Tích Da Mặt & Mụn - AI</h4>
+                  <div class="metric-num" id="kpi-ai-scans">...</div>
+                  <div class="text-secondary mt-1" style="font-size: 13px;">Tổng lịch sử lưu trên hệ thống</div>
                 </div>
                 <div class="metric-icon-circle">
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -73,7 +76,8 @@
               <div class="metric-card tilt-3d border-purple">
                 <div class="metric-info">
                   <h4>Khách Hàng Đăng Ký</h4>
-                  <div class="metric-num">3.410 User</div>
+                  <div class="metric-num" id="kpi-customers">...</div>
+                  <div class="text-secondary mt-1" id="kpi-users-note" style="font-size: 13px;">Không tính tài khoản Admin</div>
                 </div>
                 <div class="metric-icon-circle">
                   <i class="fa-solid fa-users"></i>
@@ -84,8 +88,13 @@
 
           <!-- TỔNG QUAN ĐƠN HÀNG MỚI NHẤT -->
           <div class="admin-card">
-            <div class="admin-card-header">
-              <h2>Đơn Hàng Mới Nhất</h2>
+            <div class="admin-card-header flex-wrap gap-2">
+              <div>
+                <h2 class="mb-0">Đơn Hàng Mới Nhất</h2>
+                <div class="text-secondary" style="font-size: 11.5px;">
+                  Doanh thu tính theo đơn đã thanh toán (PAID) và chưa bị hủy • Múi giờ GMT+7
+                </div>
+              </div>
               <a data-route="pages/orders.html" href="pages/orders.html" class="btn-sm-sk btn-soft-edit">
                 Xem tất cả <i class="fa-solid fa-arrow-right"></i>
               </a>
@@ -98,43 +107,13 @@
                     <th>Khách Hàng</th>
                     <th>Sản Phẩm Đặt</th>
                     <th>Tổng Tiền</th>
-                    <th>Hình Thức</th>
+                    <th>Thanh Toán</th>
                     <th>Trạng Thái</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody id="dashboard-recent-orders-body">
                   <tr>
-                    <td><strong style="color: #0284c7;">#SKARE-89241</strong></td>
-                    <td>
-                      <div class="fw-bold text-dark">Nguyễn Văn An</div>
-                      <div class="text-secondary" style="font-size: 11px;">0987654321</div>
-                    </td>
-                    <td class="table-text-wrap">Sữa Rửa Mặt CeraVe (x1), Nước Tẩy Trang Bioderma (x1)</td>
-                    <td><strong style="color: #e11d48;">722.000 đ</strong></td>
-                    <td><span class="sk-badge sk-badge-cod">COD</span></td>
-                    <td><span class="sk-badge sk-badge-pending">Chờ duyệt</span></td>
-                  </tr>
-                  <tr>
-                    <td><strong style="color: #0284c7;">#SKARE-89240</strong></td>
-                    <td>
-                      <div class="fw-bold text-dark">Trần Thùy Dung</div>
-                      <div class="text-secondary" style="font-size: 11px;">0912345678</div>
-                    </td>
-                    <td>Kem Dưỡng B5+ La Roche-Posay (x2)</td>
-                    <td><strong style="color: #e11d48;">288.000 đ</strong></td>
-                    <td><span class="sk-badge sk-badge-bank">Chuyển Khoản</span></td>
-                    <td><span class="sk-badge sk-badge-shipping">Đang vận chuyển</span></td>
-                  </tr>
-                  <tr>
-                    <td><strong style="color: #0284c7;">#SKARE-89239</strong></td>
-                    <td>
-                      <div class="fw-bold text-dark">Lê Hoàng Nam</div>
-                      <div class="text-secondary" style="font-size: 11px;">0909123456</div>
-                    </td>
-                    <td>Toner Hoa Cúc Kiehl's 250ml (x1)</td>
-                    <td><strong style="color: #e11d48;">980.000 đ</strong></td>
-                    <td><span class="sk-badge sk-badge-bank">Chuyển Khoản</span></td>
-                    <td><span class="sk-badge sk-badge-success">Hoàn thành</span></td>
+                    <td colspan="6" class="text-center py-4 text-secondary">Đang tải đơn hàng mới nhất...</td>
                   </tr>
                 </tbody>
               </table>
@@ -148,7 +127,9 @@
       </div>
     </div>
   </div>
-  
+
+  <div id="page-modals"></div>
+
 </body>
 
 </html>

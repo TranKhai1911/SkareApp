@@ -1,13 +1,15 @@
 /**
- * SKARE ADMIN POS & AI SKIN ANALYSIS CONTROLLER
+ * SKARE ADMIN POS CONTROLLER
  * Tích hợp API:
- * - POST /api/ai/analyze (form-data field "image")
  * - GET /api/products (lọc theo skin_type / acne_level / search)
  * - POST /api/orders
+ * - PUT /api/orders/:id/status (khi hoàn thành ngay tại quầy)
  */
 (function (window, document) {
   let posProducts = [];
   let cart = [];
+  const knownSkinTypes = new Set();
+  const knownAcneLevels = new Set();
   let searchTimer = null;
   let eventsBound = false;
 
@@ -15,14 +17,71 @@
     return document.body?.dataset?.page === 'pos-ai';
   }
 
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getActiveFilters() {
+    return {
+      skin_type: document.getElementById('pos-skin-filter')?.value.trim() || '',
+      acne_level: document.getElementById('pos-acne-filter')?.value.trim() || '',
+      search: document.getElementById('pos-product-search')?.value.trim() || '',
+    };
+  }
+
+  function populateFilterOptions(products) {
+    let skinAdded = false;
+    let acneAdded = false;
+
+    products.forEach((p) => {
+      if (p.target_skin_type && !knownSkinTypes.has(p.target_skin_type)) {
+        knownSkinTypes.add(p.target_skin_type);
+        skinAdded = true;
+      }
+      if (p.target_acne_level && !knownAcneLevels.has(p.target_acne_level)) {
+        knownAcneLevels.add(p.target_acne_level);
+        acneAdded = true;
+      }
+    });
+
+    const skinSelect = document.getElementById('pos-skin-filter');
+    if (skinSelect && (skinAdded || skinSelect.options.length <= 1)) {
+      const current = skinSelect.value;
+      const options = Array.from(knownSkinTypes).sort();
+      skinSelect.innerHTML =
+        '<option value="">Tất cả loại da</option>' +
+        options.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      skinSelect.value = current;
+    }
+
+    const acneSelect = document.getElementById('pos-acne-filter');
+    if (acneSelect && (acneAdded || acneSelect.options.length <= 1)) {
+      const current = acneSelect.value;
+      const options = Array.from(knownAcneLevels).sort();
+      acneSelect.innerHTML =
+        '<option value="">Tất cả mức mụn</option>' +
+        options.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      acneSelect.value = current;
+    }
+  }
+
   function renderProductsTable(products) {
     const tbody = document.getElementById('pos-products-body');
+    const heading = document.getElementById('pos-products-heading');
+    if (heading) {
+      heading.textContent = `1. Danh Sách Sản Phẩm & Kho Hàng (${products.length})`;
+    }
     if (!tbody) return;
 
     if (!products.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="5" class="text-center py-3 text-secondary">Không có sản phẩm phù hợp.</td>
+          <td colspan="5" class="text-center py-3 text-secondary">Không có sản phẩm phù hợp với từ khóa tìm kiếm !!!</td>
         </tr>
       `;
       return;
@@ -35,16 +94,16 @@
           <tr>
             <td>
               <div class="d-flex align-items-center gap-2">
-                <img class="product-thumb" src="${window.SkareAPI.resolveImageUrl(p.image_url)}" alt="${p.name}">
+                <img class="product-thumb" src="${escapeHtml(window.SkareAPI.resolveImageUrl(p.image_url))}" alt="${escapeHtml(p.name)}">
                 <div class="table-text-wrap">
-                  <strong>${p.name}</strong>
-                  <div class="text-secondary" style="font-size:11px;">${p.category_name || 'Mỹ phẩm'}</div>
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <div class="text-secondary" style="font-size:11px;">${escapeHtml(p.category_name || 'Mỹ phẩm')}</div>
                 </div>
               </div>
             </td>
-            <td><span class="skin-badge all">${p.target_skin_type || 'All'} / ${p.target_acne_level || 'Level_0'}</span></td>
+            <td><span class="skin-badge all">${escapeHtml(p.target_skin_type || 'All')} / ${escapeHtml(p.target_acne_level || 'Level_0')}</span></td>
             <td><strong>${window.SkareAPI.formatCurrency(p.price)}</strong></td>
-            <td>${p.stock ?? 0}</td>
+            <td>${Number(p.stock ?? 0)}</td>
             <td>
               <button type="button" class="btn-sm-sk btn-approve" data-add-cart="${p.product_id}" ${disabled}>
                 <i class="fa-solid fa-plus"></i>
@@ -64,7 +123,7 @@
     if (!cart.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="4" class="text-center py-3 text-secondary">Chưa có sản phẩm trong giỏ.</td>
+          <td colspan="4" class="text-center py-3 text-secondary">Chưa có sản phẩm trong giỏ hàng !!!</td>
         </tr>
       `;
       totalEl.textContent = '0 đ';
@@ -79,7 +138,7 @@
         return `
           <tr>
             <td class="table-text-wrap">
-              <strong>${item.name}</strong>
+              <strong>${escapeHtml(item.name)}</strong>
               <div class="text-secondary" style="font-size:11px;">${window.SkareAPI.formatCurrency(item.price)}</div>
             </td>
             <td>
@@ -107,14 +166,14 @@
     const product = posProducts.find((p) => Number(p.product_id) === Number(productId));
     if (!product) return;
     if (Number(product.stock || 0) <= 0) {
-      window.SkareAPI.showToast('Sản phẩm đã hết hàng.', 'warning');
+      window.SkareAPI.showToast('Sản phẩm đã hết hàng !!!', 'warning');
       return;
     }
 
     const existing = cart.find((item) => Number(item.product_id) === Number(productId));
     if (existing) {
       if (existing.quantity >= Number(product.stock)) {
-        window.SkareAPI.showToast('Vượt quá số lượng tồn kho.', 'warning');
+        window.SkareAPI.showToast('Vượt quá số lượng sản phẩm hiện đang tồn kho !!!', 'warning');
         return;
       }
       existing.quantity += 1;
@@ -139,108 +198,97 @@
     const qs = params.toString() ? `?${params.toString()}` : '';
     const data = await window.SkareAPI.request(`/products${qs}`);
     posProducts = Array.isArray(data) ? data : [];
+    populateFilterOptions(posProducts);
     renderProductsTable(posProducts);
-  }
-
-  async function handleAnalyzeFace() {
-    const fileInput = document.getElementById('pos-ai-image');
-    const file = fileInput?.files?.[0];
-    if (!file) {
-      window.SkareAPI.showToast('Vui lòng chọn ảnh khuôn mặt trước khi phân tích.', 'warning');
-      return;
-    }
-
-    const btn = document.getElementById('btn-pos-analyze');
-    const originalHtml = btn ? btn.innerHTML : '';
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang phân tích AI...';
-    }
-
-    try {
-      const formData = new FormData();
-      formData.append('image', file);
-
-      const res = await window.SkareAPI.request('/ai/analyze', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const payload = res?.data || {};
-      const display = payload.display || {};
-      const raw = payload.raw || {};
-
-      document.getElementById('pos-ai-empty')?.classList.add('d-none');
-      document.getElementById('pos-ai-result')?.classList.remove('d-none');
-
-      document.getElementById('pos-res-skin').textContent = display.skin_type || raw.skin_type || '-';
-      document.getElementById('pos-res-acne').textContent = display.acne_level || raw.acne_level || '-';
-      document.getElementById('pos-res-area').textContent = display.sensitive_area || '-';
-      document.getElementById('pos-res-conf').textContent = display.confidence || '-';
-
-      const protoList = document.getElementById('pos-res-protocols');
-      if (protoList) {
-        const protocols = Array.isArray(display.protocols) ? display.protocols : [];
-        protoList.innerHTML = protocols.map((p) => `<li>${p}</li>`).join('');
-      }
-
-      const heading = document.getElementById('pos-products-heading');
-      if (heading) {
-        heading.textContent = `2. Sản Phẩm Gợi Ý (${raw.skin_type || 'All'} / ${raw.acne_level || 'Level_0'})`;
-      }
-
-      await loadPosProducts({
-        skin_type: raw.skin_type,
-        acne_level: raw.acne_level,
-      });
-
-      if (!posProducts.length && raw.skin_type) {
-        await loadPosProducts({ skin_type: raw.skin_type });
-      }
-
-      window.SkareAPI.showToast('Phân tích da AI thành công!', 'success');
-    } catch (error) {
-      window.SkareAPI.showToast(error.message || 'Phân tích AI thất bại.', 'danger');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-      }
-    }
   }
 
   async function handleCreateOrder() {
     if (!cart.length) {
-      window.SkareAPI.showToast('Giỏ hàng đang trống.', 'warning');
+      window.SkareAPI.showToast('Giỏ hàng đang trống !!!', 'warning');
       return;
     }
 
-    const address = document.getElementById('pos-order-address')?.value.trim() || 'Mua tại quầy (POS)';
+    const addressInput = document.getElementById('pos-order-address');
+    const voucherInput = document.getElementById('pos-voucher-code');
+    const noteInput = document.getElementById('pos-order-note');
+    const methodSelect = document.getElementById('pos-payment-method');
+    const statusSelect = document.getElementById('pos-payment-status');
+    const completeNowCheck = document.getElementById('pos-complete-now');
+
+    const address = addressInput?.value.trim() || 'Mua tại quầy (POS)';
+    const paymentMethod = methodSelect?.value || 'CASH';
+    const paymentStatus = statusSelect?.value || (paymentMethod === 'CASH' ? 'PAID' : 'UNPAID');
+    const voucherCode = voucherInput?.value.trim().toUpperCase() || '';
+    const note = noteInput?.value.trim() || '';
+    const completeNow = Boolean(completeNowCheck?.checked);
+
     const btn = document.getElementById('btn-pos-create-order');
     const originalHtml = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo đơn...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang khởi tạo đơn hàng...';
     }
 
     try {
+      const payload = {
+        address,
+        payment_method: paymentMethod,
+        payment_status: paymentStatus,
+        items: cart.map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+        })),
+      };
+      if (voucherCode) payload.voucher_code = voucherCode;
+      if (note) payload.note = note;
+
       const res = await window.SkareAPI.request('/orders', {
         method: 'POST',
-        body: JSON.stringify({
-          address,
-          items: cart.map((item) => ({
-            product_id: item.product_id,
-            quantity: item.quantity,
-          })),
-        }),
+        body: JSON.stringify(payload),
       });
+
+      const createdOrderId = res?.order?.order_id;
+      const discountAmount = Number(res?.discount_amount || 0);
+      const finalTotal = Number(res?.total_amount ?? res?.order?.total_amount ?? 0);
+
+      let completedImmediately = false;
+      if (completeNow && createdOrderId) {
+        try {
+          await window.SkareAPI.request(`/orders/${createdOrderId}/status`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              status: 'DELIVERED',
+              payment_status: paymentStatus,
+            }),
+          });
+          completedImmediately = true;
+        } catch (statusErr) {
+          window.SkareAPI.showToast(
+            `Đã tạo đơn #SKARE-${createdOrderId}, nhưng chưa tự chuyển Hoàn thành: ${statusErr.message}`,
+            'warning'
+          );
+        }
+      }
 
       cart = [];
       renderCart();
-      window.SkareAPI.showToast(`Tạo đơn hàng #${res?.order?.order_id || ''} thành công!`, 'success');
-      await loadPosProducts();
+      if (voucherInput) voucherInput.value = '';
+      if (noteInput) noteInput.value = '';
+      if (addressInput) addressInput.value = 'Mua tại quầy (POS)';
+
+      const discountText =
+        discountAmount > 0 ? ` (giảm ${window.SkareAPI.formatCurrency(discountAmount)})` : '';
+      const totalText = finalTotal > 0 ? ` — ${window.SkareAPI.formatCurrency(finalTotal)}` : '';
+      const stateText = completedImmediately ? ' [Hoàn thành]' : '';
+      window.SkareAPI.showToast(
+        `Tạo đơn #SKARE-${createdOrderId || ''}${stateText}${totalText}${discountText} thành công!`,
+        'success'
+      );
+
+      await loadPosProducts(getActiveFilters());
+      window.updateSidebarOrderCount?.();
     } catch (error) {
-      window.SkareAPI.showToast(error.message || 'Tạo đơn hàng thất bại.', 'danger');
+      window.SkareAPI.showToast(error.message || 'Khởi tạo đơn hàng thất bại !!!', 'danger');
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -255,14 +303,24 @@
 
     document.addEventListener('change', (e) => {
       if (!isPosPage()) return;
-      if (e.target && e.target.id === 'pos-ai-image') {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const previewWrap = document.getElementById('pos-ai-preview-wrap');
-        const previewImg = document.getElementById('pos-ai-preview-img');
-        if (previewWrap && previewImg) {
-          previewImg.src = URL.createObjectURL(file);
-          previewWrap.classList.remove('d-none');
+
+      if (e.target && (e.target.id === 'pos-skin-filter' || e.target.id === 'pos-acne-filter')) {
+        loadPosProducts(getActiveFilters()).catch((err) =>
+          window.SkareAPI.showToast(err.message || 'Không tải được sản phẩm !!!', 'danger')
+        );
+        return;
+      }
+
+      if (e.target && e.target.id === 'pos-payment-method') {
+        const method = e.target.value;
+        const statusSelect = document.getElementById('pos-payment-status');
+        const completeCheck = document.getElementById('pos-complete-now');
+        if (method === 'CASH') {
+          if (statusSelect) statusSelect.value = 'PAID';
+          if (completeCheck) completeCheck.checked = true;
+        } else {
+          if (statusSelect) statusSelect.value = 'UNPAID';
+          if (completeCheck) completeCheck.checked = false;
         }
       }
     });
@@ -272,18 +330,15 @@
       if (e.target && e.target.id === 'pos-product-search') {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
-          loadPosProducts({ search: e.target.value.trim() });
+          loadPosProducts(getActiveFilters()).catch((err) =>
+            window.SkareAPI.showToast(err.message || 'Không tải được sản phẩm !!!', 'danger')
+          );
         }, 300);
       }
     });
 
     document.addEventListener('click', (e) => {
       if (!isPosPage()) return;
-
-      if (e.target.closest('#btn-pos-analyze')) {
-        handleAnalyzeFace();
-        return;
-      }
 
       const addBtn = e.target.closest('#pos-products-body button[data-add-cart]');
       if (addBtn) {
@@ -311,7 +366,7 @@
         const item = cart.find((c) => Number(c.product_id) === id);
         if (item) {
           if (item.quantity >= item.stock) {
-            window.SkareAPI.showToast('Vượt quá số lượng tồn kho.', 'warning');
+            window.SkareAPI.showToast('Vượt quá số lượng sản phẩm hiện đang tồn kho !!!', 'warning');
             return;
           }
           item.quantity += 1;
@@ -345,9 +400,9 @@
     bindEvents();
     renderCart();
     try {
-      await loadPosProducts();
+      await loadPosProducts(getActiveFilters());
     } catch (error) {
-      window.SkareAPI.showToast(error.message || 'Không tải được sản phẩm.', 'danger');
+      window.SkareAPI.showToast(error.message || 'Không tải được sản phẩm !!!', 'danger');
     }
   }
 

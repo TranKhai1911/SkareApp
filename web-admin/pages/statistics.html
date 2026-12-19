@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thống Kê &amp; Báo Cáo Doanh Thu - SKARE ADMIN</title>
+  <title>Thống Kê &amp; Báo Cáo Doanh Thu - SkareAdmin</title>
   <script src="../js/app-loader.js"></script>
 </head>
 
@@ -18,50 +18,77 @@
       <div class="app-content-area">
         <main class="admin-container">
 
-          <div class="admin-header-row">
+          <div class="admin-header-row flex-wrap gap-2">
             <div class="admin-header-left">
               <div class="admin-tag">
                 <i class="fa-solid fa-chart-pie"></i> BÁO CÁO DOANH THU
               </div>
               <h1>Thống Kê &amp; Báo Cáo Doanh Thu</h1>
             </div>
+
+            <div class="sk-period-switch" role="group" aria-label="Chọn khoảng thời gian">
+              <button type="button" class="sk-period-btn is-active" data-stats-days="7" aria-pressed="true">7 ngày</button>
+              <button type="button" class="sk-period-btn" data-stats-days="30" aria-pressed="false">30 ngày</button>
+            </div>
+          </div>
+
+          <!-- 3 THẺ TÓM TẮT KỲ ĐANG XEM -->
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+              <div class="metric-card tilt-3d border-teal">
+                <div class="metric-info">
+                  <h4 id="stats-total-rev-label">Tổng Doanh Thu (7 Ngày)</h4>
+                  <div class="metric-num" id="stats-total-revenue">...</div>
+                  <div class="text-secondary mt-1" id="stats-prev-revenue" style="font-size: 13px;">Kỳ trước: ...</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-sack-dollar"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div class="metric-card tilt-3d border-blue">
+                <div class="metric-info">
+                  <h4>Tổng Đơn Thanh Toán Thành Công</h4>
+                  <div class="metric-num" id="stats-total-orders">...</div>
+                  <div class="text-secondary mt-1" style="font-size: 13px;">Không tính các đơn hàng đã hủy</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-receipt"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div class="metric-card tilt-3d border-orange">
+                <div class="metric-info">
+                  <h4>Giá Trị Đơn Trung Bình</h4>
+                  <div class="metric-num" id="stats-aov">...</div>
+                  <div class="text-secondary mt-1" style="font-size: 13px;">Doanh thu / số đơn đã thanh toán</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-calculator"></i>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="row g-4">
             <div class="col-12 col-lg-8">
               <div class="admin-card h-100 mb-0">
-                <div class="admin-card-header">
-                  <h2>Biểu Đồ Doanh Thu 7 Ngày Gần Nhất (Triệu VNĐ)</h2>
-                  <span class="fw-bold" style="font-size: 12px; color: #15803d;">+14.2% Tăng trưởng</span>
+                <div class="admin-card-header flex-wrap gap-2">
+                  <div>
+                    <h2 class="mb-0" id="stats-chart-title">BIỂU ĐỒ DOANH THU TRONG 7 NGÀY GẦN ĐÂY</h2>
+                    <div class="text-secondary" style="font-size: 13px;">
+                      Chỉ tính các đơn đã thanh toán và các đơn chưa bị hủy | Tính Theo Múi giờ GMT+7
+                    </div>
+                  </div>
+                  <span class="fw-bold" id="stats-growth-badge" style="font-size: 12px; color: #64748b;">Đang tính...</span>
                 </div>
-                <div class="revenue-chart-wrap">
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar" style="height: 45%;"></div>
-                    <span class="revenue-bar-label">Thứ 2 (12M)</span>
-                  </div>
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar" style="height: 60%;"></div>
-                    <span class="revenue-bar-label">Thứ 3 (18M)</span>
-                  </div>
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar" style="height: 55%;"></div>
-                    <span class="revenue-bar-label">Thứ 4 (15M)</span>
-                  </div>
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar" style="height: 75%;"></div>
-                    <span class="revenue-bar-label">Thứ 5 (24M)</span>
-                  </div>
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar is-highlight" style="height: 90%;"></div>
-                    <span class="revenue-bar-label">Thứ 6 (30M)</span>
-                  </div>
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar" style="height: 100%;"></div>
-                    <span class="revenue-bar-label is-peak">Thứ 7 (38M)</span>
-                  </div>
-                  <div class="revenue-bar-col">
-                    <div class="revenue-bar" style="height: 70%;"></div>
-                    <span class="revenue-bar-label">CN (22M)</span>
+                <div style="overflow-x: auto; padding-bottom: 4px;">
+                  <div class="revenue-chart-wrap" id="stats-revenue-chart">
+                    <div class="w-100 text-center text-secondary py-5">Đang tải biểu đồ doanh thu...</div>
                   </div>
                 </div>
               </div>
@@ -70,40 +97,15 @@
             <div class="col-12 col-lg-4">
               <div class="admin-card h-100 mb-0">
                 <div class="admin-card-header">
-                  <h2>Sản Phẩm Bán Chạy Nhất</h2>
+                  <div>
+                    <h2 class="mb-0">TOP SẢN PHẨM BÁN CHẠY NHẤT</h2>
+                    <div class="text-secondary" style="font-size: 13px;">
+                      Tổng tiền theo giá gốc từng món (chưa trừ voucher)
+                    </div>
+                  </div>
                 </div>
-                <div class="p-3">
-                  <div class="bestseller-item">
-                    <div>
-                      <strong class="text-dark" style="font-size: 13px;">1. CeraVe Foaming Cleanser</strong>
-                      <div class="text-secondary" style="font-size: 11px;">340 chai đã bán</div>
-                    </div>
-                    <strong style="color: #0e7490;">125.800.000 đ</strong>
-                  </div>
-
-                  <div class="bestseller-item">
-                    <div>
-                      <strong class="text-dark" style="font-size: 13px;">2. Bioderma Sébium Gel</strong>
-                      <div class="text-secondary" style="font-size: 11px;">215 tuýp đã bán</div>
-                    </div>
-                    <strong style="color: #0e7490;">82.130.000 đ</strong>
-                  </div>
-
-                  <div class="bestseller-item">
-                    <div>
-                      <strong class="text-dark" style="font-size: 13px;">3. La Roche-Posay B5+</strong>
-                      <div class="text-secondary" style="font-size: 11px;">180 tuýp đã bán</div>
-                    </div>
-                    <strong style="color: #0e7490;">69.300.000 đ</strong>
-                  </div>
-
-                  <div class="bestseller-item">
-                    <div>
-                      <strong class="text-dark" style="font-size: 13px;">4. Kiehl's Toner Hoa Cúc</strong>
-                      <div class="text-secondary" style="font-size: 11px;">95 chai đã bán</div>
-                    </div>
-                    <strong style="color: #0e7490;">93.100.000 đ</strong>
-                  </div>
+                <div class="p-3" id="stats-bestseller-list">
+                  <div class="text-center text-secondary py-4" style="font-size: 13px;">Đang tải dữ liệu...</div>
                 </div>
               </div>
             </div>
@@ -115,6 +117,8 @@
       </div>
     </div>
   </div>
+
+  <div id="page-modals"></div>
 
 </body>
 

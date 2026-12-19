@@ -1,12 +1,19 @@
 /**
  * SKARE ADMIN API CLIENT
- * Kết nối tới backend-api (Node.js + Express) tại https://skareapp.noxgrade.com/api
+ * Đọc địa chỉ API tự động từ window.SkareConfig (js/config.js)
  */
 (function (window) {
-  const ORIGIN_URL = 'https://skareapp.noxgrade.com';
-  const BASE_URL = `${ORIGIN_URL}/api`;
+  const config = window.SkareConfig;
+  if (!config || !config.ORIGIN_URL || !config.BASE_URL) {
+    console.warn('[SkareAPI] Chưa nạp js/config.js trước js/api.js — đang dùng window.location.origin.');
+  }
+
+  const ORIGIN_URL = config?.ORIGIN_URL || window.location.origin;
+  const BASE_URL = config?.BASE_URL || `${ORIGIN_URL}/api`;
   const TOKEN_KEY = 'skare_admin_token';
   const USER_KEY = 'skare_admin_user';
+  const FALLBACK_IMG =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23f0fdfa'/%3E%3Crect x='25' y='10' width='14' height='8' rx='2' fill='%230e7490'/%3E%3Crect x='20' y='20' width='24' height='32' rx='6' fill='%2306b6d4' opacity='0.22' stroke='%230e7490' stroke-width='2.5'/%3E%3C/svg%3E";
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY) || '';
@@ -100,16 +107,22 @@
   }
 
   function resolveImageUrl(imageUrl) {
-    if (!imageUrl) {
-      return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23f0fdfa'/%3E%3Crect x='25' y='10' width='14' height='8' rx='2' fill='%230e7490'/%3E%3Crect x='20' y='20' width='24' height='32' rx='6' fill='%2306b6d4' opacity='0.22' stroke='%230e7490' stroke-width='2.5'/%3E%3C/svg%3E";
+    const raw = String(imageUrl || '').trim();
+    if (!raw || raw.startsWith('assets/') || raw.startsWith('/assets/')) {
+      return FALLBACK_IMG;
     }
-    if (imageUrl.startsWith('http') || imageUrl.startsWith('data:')) {
-      return imageUrl;
+    if (
+      raw.startsWith('http://') ||
+      raw.startsWith('https://') ||
+      raw.startsWith('data:') ||
+      raw.startsWith('blob:')
+    ) {
+      return raw;
     }
-    if (imageUrl.startsWith('/')) {
-      return `${ORIGIN_URL}${imageUrl}`;
+    if (raw.startsWith('/')) {
+      return `${ORIGIN_URL}${raw}`;
     }
-    return `${ORIGIN_URL}/${imageUrl}`;
+    return `${ORIGIN_URL}/${raw}`;
   }
 
   function showToast(message, type = 'success') {
@@ -141,6 +154,7 @@
   window.SkareAPI = {
     ORIGIN_URL,
     BASE_URL,
+    FALLBACK_IMG,
     getToken,
     setToken,
     getUser,

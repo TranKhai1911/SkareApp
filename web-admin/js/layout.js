@@ -1,8 +1,9 @@
 /**
- * SKARE UI LAYOUT & SMOOTH TRANSITION CONTROLLER (Pure UI/UX Only)
+ * SKARE UI LAYOUT & SMOOTH TRANSITION CONTROLLER
  * Giữ nguyên Header/Sidebar/Footer khi chuyển trang để không bị giật khung hình.
  */
 let isNavigating = false;
+let layoutInitialized = false;
 const pageHtmlCache = new Map();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -13,38 +14,57 @@ function getBasePathFromUrl(pathname) {
   return pathname.includes('/pages/') ? '..' : '.';
 }
 
+function getLayoutVersion() {
+  if (!window.SkareConfig) return '';
+  return window.SkareConfig.DEV_MODE ? Date.now() : window.SkareConfig.ASSET_VERSION;
+}
+
+async function updateSidebarOrderCount() {
+  const badge = document.getElementById('sidebar-order-count');
+  if (!badge || !window.SkareAPI || !window.SkareAPI.getToken()) return;
+
+  try {
+    const data = await window.SkareAPI.request('/orders');
+    const orders = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.orders)
+        ? data.orders
+        : [];
+    const pendingCount = orders.filter((order) => {
+      const status = String(order?.status || '').toUpperCase();
+      return status === 'PENDING' || status === 'PROCESSING';
+    }).length;
+
+    badge.textContent = pendingCount;
+    badge.title = `${pendingCount} đơn chờ xử lý (Mới đặt / Đang xử lý)`;
+  } catch (err) {
+    // Giữ nguyên số hiện tại nếu mất kết nối tạm thời
+  }
+}
+
+window.updateSidebarOrderCount = updateSidebarOrderCount;
+
 async function initSharedLayout() {
+  if (layoutInitialized) return;
+  layoutInitialized = true;
+
   const basePath = getBasePathFromUrl(window.location.pathname);
   const currentPage = document.body.dataset.page || 'index';
 
   await Promise.all([
     loadLayoutPart('layout-header', `${basePath}/layout/header.html`),
     loadLayoutPart('layout-sidebar', `${basePath}/layout/sidebar.html`),
-    loadLayoutPart('layout-footer', `${basePath}/layout/footer.html`)
+    loadLayoutPart('layout-footer', `${basePath}/layout/footer.html`),
   ]);
-  
-    async function updateSidebarOrderCount() {
-      const badge = document.getElementById('sidebar-order-count');
-      if (!badge || !window.SkareAPI || !window.SkareAPI.getToken()) return;
-    
-      try {
-        const data = await window.SkareAPI.request('/orders');
-        badge.textContent = Array.isArray(data) ? data.length : 0;
-      } catch (err) {
-        // Giữ nguyên số hiện tại nếu mất kết nối tạm thời
-      }
-    }
-    
-    window.updateSidebarOrderCount = updateSidebarOrderCount;
-    
-    resolveLayoutRoutes(document, basePath);
-    highlightActiveSidebar(currentPage);
-    updateSidebarOrderCount();
-    bindSidebarDrawer();
-    bindSmoothNavigation();
 
-    document.dispatchEvent(new CustomEvent('skare:layout-ready'));
-    document.dispatchEvent(new CustomEvent('skare:page-loaded'));
+  resolveLayoutRoutes(document, basePath);
+  highlightActiveSidebar(currentPage);
+  updateSidebarOrderCount();
+  bindSidebarDrawer();
+  bindSmoothNavigation();
+
+  document.dispatchEvent(new CustomEvent('skare:layout-ready'));
+  document.dispatchEvent(new CustomEvent('skare:page-loaded'));
 }
 
 async function loadLayoutPart(targetId, url) {
@@ -52,7 +72,9 @@ async function loadLayoutPart(targetId, url) {
   if (!container) return;
 
   try {
-    const response = await fetch(url);
+    const version = getLayoutVersion();
+    const fetchUrl = version ? `${url}?v=${version}` : url;
+    const response = await fetch(fetchUrl);
     if (!response.ok) return;
     container.innerHTML = await response.text();
   } catch (err) {
@@ -62,10 +84,10 @@ async function loadLayoutPart(targetId, url) {
 
 function resolveLayoutRoutes(scope, basePath) {
   scope.querySelectorAll('[data-route]').forEach((el) => {
-    const route = el.getAttribute('data-route');
-    if (route) {
-      el.setAttribute('href', `${basePath}/${route}`);
-    }
+    const rawRoute = el.getAttribute('data-route');
+    if (rawRoute === null) return;
+    const route = rawRoute.trim() || 'index.html';
+    el.setAttribute('href', `${basePath}/${route}`);
   });
 }
 
@@ -107,6 +129,10 @@ function buildUrlWithTheme(targetHref) {
   return targetUrl.href;
 }
 
+function normalizePath(pathname) {
+  return pathname.replace(/\/index\.html$/i, '/');
+}
+
 function bindSmoothNavigation() {
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href]');
@@ -143,12 +169,13 @@ function bindSmoothNavigation() {
     const isAdminRoute =
       url.pathname.endsWith('/index.html') ||
       url.pathname === '/' ||
+      url.pathname.endsWith('/web-admin/') ||
       url.pathname.includes('/pages/');
 
     if (!isAdminRoute) return;
 
     e.preventDefault();
-    if (url.pathname === window.location.pathname) {
+    if (normalizePath(url.pathname) === normalizePath(window.location.pathname)) {
       closeSidebarDrawer();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -165,15 +192,19 @@ function bindSmoothNavigation() {
 
 async function fetchPageHtml(url) {
   const cleanUrl = url.split('?')[0];
-  if (pageHtmlCache.has(cleanUrl)) {
+  const isDev = Boolean(window.SkareConfig?.DEV_MODE);
+  if (!isDev && pageHtmlCache.has(cleanUrl)) {
     return pageHtmlCache.get(cleanUrl);
   }
-  const response = await fetch(cleanUrl);
+  const fetchUrl = isDev ? `${cleanUrl}?v=${Date.now()}` : cleanUrl;
+  const response = await fetch(fetchUrl);
   if (!response.ok) {
     throw new Error('Failed to load page');
   }
   const html = await response.text();
-  pageHtmlCache.set(cleanUrl, html);
+  if (!isDev) {
+    pageHtmlCache.set(cleanUrl, html);
+  }
   return html;
 }
 
@@ -198,7 +229,7 @@ async function navigateSmoothly(targetUrl, pushState, hintedPageName) {
   try {
     const [htmlText] = await Promise.all([
       fetchPageHtml(targetUrl),
-      new Promise((resolve) => setTimeout(resolve, 140))
+      new Promise((resolve) => setTimeout(resolve, 140)),
     ]);
 
     const doc = new DOMParser().parseFromString(htmlText, 'text/html');

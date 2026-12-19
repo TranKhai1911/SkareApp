@@ -1,5 +1,5 @@
 const express = require('express');
-const { optionalAuth } = require('../../middlewares/auth.middleware');
+const { optionalAuth, verifyToken, isAdmin } = require('../../middlewares/auth.middleware');
 const { uploadScanImage } = require('../../middlewares/upload.middleware');
 const aiController = require('./ai.controller');
 
@@ -24,5 +24,7 @@ router.post(
 );
 
 router.get('/history', optionalAuth, aiController.getHistory);
+router.get('/admin/history', verifyToken, isAdmin, aiController.getAdminHistory);
+router.get('/admin/status', verifyToken, isAdmin, aiController.getAiServiceStatus);
 
 module.exports = router;

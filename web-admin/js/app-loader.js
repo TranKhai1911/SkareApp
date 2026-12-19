@@ -1,8 +1,16 @@
 (function () {
-  // Bật true khi đang code/fix giao diện (tự động chống cache mỗi lần F5)
-  // Đổi thành false khi bàn giao chạy ổn định và chỉ cần tăng ASSET_VERSION khi update
-  const DEV_MODE = true;
-  const ASSET_VERSION = '2026.12.10.1';
+  const host = window.location.hostname;
+  const isLocal =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '[::1]' ||
+    host === '::1' ||
+    host === '';
+
+  // Local tự động chống cache mỗi lần F5; hosting dùng ASSET_VERSION cố định để tải nhanh
+  // const DEV_MODE = isLocal;
+  const DEV_MODE = false;
+  const ASSET_VERSION = '2026.12.19.3';
 
   const v = DEV_MODE ? Date.now() : ASSET_VERSION;
   const basePath = window.location.pathname.includes('/pages/') ? '..' : '.';
@@ -26,11 +34,15 @@
   // Danh sách JS dùng chung (tải tuần tự đúng thứ tự phụ thuộc)
   const scripts = [
     'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+    `${basePath}/js/config.js?v=${v}`,
     `${basePath}/js/api.js?v=${v}`,
     `${basePath}/js/admin-auth.js?v=${v}`,
+    `${basePath}/js/admin-dashboard.js?v=${v}`,
     `${basePath}/js/admin-products.js?v=${v}`,
     `${basePath}/js/admin-pos.js?v=${v}`,
     `${basePath}/js/admin-orders.js?v=${v}`,
+    `${basePath}/js/admin-statistics.js?v=${v}`,
+    `${basePath}/js/admin-ai-history.js?v=${v}`,
     `${basePath}/js/admin-customers.js?v=${v}`,
     `${basePath}/js/layout.js?v=${v}`,
     `${basePath}/js/ui.js?v=${v}`,
