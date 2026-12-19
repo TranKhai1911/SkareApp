@@ -5,28 +5,52 @@ Thumbs.db
 .idea/
 
 # Biến môi trường & Bảo mật
-# Vì Repo đang ở chế độ Public nên cần chặn để tránh bị public chuỗi kết nối lên Neon
+# Repo đang ở chế độ Public nên chặn toàn bộ biến thể .env
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Log & file nén tạm (tải từ cPanel)
+error_log
+*.zip
+*.tar.gz
+*.rar
 
 # Node.js
 node_modules/
 npm-debug.log*
 
 # Python & Model AI
-# Dùng để chặn các file có đuôi .pt nặng
+# Phải có .venv/ (có dấu chấm) để khớp ai-service/.venv/
+.venv/
 venv/
 __pycache__/
 *.py[cod]
 *.pt
 *.onnx
+ai-service/runs/
 
 # Ảnh upload tạm khi test
 backend-api/uploads/*
 !backend-api/uploads/.gitkeep
 
-# Flutter / Dart build files
+# Flutter / Dart build & file ký ứng dụng
 mobile-app/.dart_tool/
 mobile-app/build/
 mobile-app/.flutter-plugins
 mobile-app/.flutter-plugins-dependencies
+mobile-app/android/local.properties
+*.jks
+*.keystore
+key.properties
+
+# Web Admin bản tải từ cPanel & tài liệu kiểm toán nội bộ
+web-admin-cpanel/
+WEB_ADMIN_AUDIT.md
+WEB_ADMIN_VS_MOBILE_GAP.md
+BigUpdate.md
+
+ai-service/runs_eval/
+mobile-app/android/build/

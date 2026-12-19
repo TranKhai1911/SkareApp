@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng Điều Khiển Quản Trị Hệ Thống Skare</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/base.css?v=8">
+  <link rel="stylesheet" href="css/layout.css?v=8">
+  <link rel="stylesheet" href="css/components.css?v=8">
+</head>
+
+<body data-page="index">
+  <div class="app-shell">
+    <!-- LAYOUT HEADER -->
+    <div id="layout-header"></div>
+
+    <div class="app-body">
+      <!-- LAYOUT SIDEBAR -->
+      <div id="layout-sidebar"></div>
+
+      <!-- MAIN CONTENT -->
+      <div class="app-content-area">
+        <main class="admin-container">
+
+          <!-- PAGE HEADER -->
+          <div class="admin-header-row">
+            <div class="admin-header-left">
+              <div class="admin-tag">
+                <i class="fa-solid fa-chart-line"></i> ADMIN DASHBOARD
+              </div>
+              <h1>Bảng Điều Khiển Quản Trị Hệ Thống Skare</h1>
+            </div>
+          </div>
+
+          <!-- 4 KPI METRIC CARDS -->
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="metric-card tilt-3d border-teal">
+                <div class="metric-info">
+                  <h4>Tổng Doanh Thu Tháng 11</h4>
+                  <div class="metric-num">128.450.000 đ</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-sack-dollar"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="metric-card tilt-3d border-blue">
+                <div class="metric-info">
+                  <h4>Đơn Hàng Mới Cần Duyệt</h4>
+                  <div class="metric-num">42 Đơn Hàng</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-box-open"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="metric-card tilt-3d border-orange">
+                <div class="metric-info">
+                  <h4>Lượt Khách Soi Da AI</h4>
+                  <div class="metric-num">1.824 Lượt</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="metric-card tilt-3d border-purple">
+                <div class="metric-info">
+                  <h4>Khách Hàng Đăng Ký</h4>
+                  <div class="metric-num">3.410 User</div>
+                </div>
+                <div class="metric-icon-circle">
+                  <i class="fa-solid fa-users"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TỔNG QUAN ĐƠN HÀNG MỚI NHẤT -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2>Đơn Hàng Mới Nhất</h2>
+              <a data-route="pages/orders.html" href="pages/orders.html" class="btn-sm-sk btn-soft-edit">
+                Xem tất cả <i class="fa-solid fa-arrow-right"></i>
+              </a>
+            </div>
+            <div class="table-responsive">
+              <table class="sk-table">
+                <thead>
+                  <tr>
+                    <th>Mã Đơn</th>
+                    <th>Khách Hàng</th>
+                    <th>Sản Phẩm Đặt</th>
+                    <th>Tổng Tiền</th>
+                    <th>Hình Thức</th>
+                    <th>Trạng Thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong style="color: #0284c7;">#SKARE-89241</strong></td>
+                    <td>
+                      <div class="fw-bold text-dark">Nguyễn Văn An</div>
+                      <div class="text-secondary" style="font-size: 11px;">0987654321</div>
+                    </td>
+                    <td class="table-text-wrap">Sữa Rửa Mặt CeraVe (x1), Nước Tẩy Trang Bioderma (x1)</td>
+                    <td><strong style="color: #e11d48;">722.000 đ</strong></td>
+                    <td><span class="sk-badge sk-badge-cod">COD</span></td>
+                    <td><span class="sk-badge sk-badge-pending">Chờ duyệt</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color: #0284c7;">#SKARE-89240</strong></td>
+                    <td>
+                      <div class="fw-bold text-dark">Trần Thùy Dung</div>
+                      <div class="text-secondary" style="font-size: 11px;">0912345678</div>
+                    </td>
+                    <td>Kem Dưỡng B5+ La Roche-Posay (x2)</td>
+                    <td><strong style="color: #e11d48;">288.000 đ</strong></td>
+                    <td><span class="sk-badge sk-badge-bank">Chuyển Khoản</span></td>
+                    <td><span class="sk-badge sk-badge-shipping">Đang vận chuyển</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color: #0284c7;">#SKARE-89239</strong></td>
+                    <td>
+                      <div class="fw-bold text-dark">Lê Hoàng Nam</div>
+                      <div class="text-secondary" style="font-size: 11px;">0909123456</div>
+                    </td>
+                    <td>Toner Hoa Cúc Kiehl's 250ml (x1)</td>
+                    <td><strong style="color: #e11d48;">980.000 đ</strong></td>
+                    <td><span class="sk-badge sk-badge-bank">Chuyển Khoản</span></td>
+                    <td><span class="sk-badge sk-badge-success">Hoàn thành</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </main>
+
+        <!-- LAYOUT FOOTER -->
+        <div id="layout-footer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js?v=1"></script>
+  <script src="js/admin-auth.js?v=1"></script>
+  <script src="js/admin-products.js?v=1"></script>
+  <script src="js/admin-pos.js?v=1"></script>
+  <script src="js/admin-orders.js?v=1"></script>
+  <script src="js/layout.js?v=5"></script>
+  <script src="js/ui.js?v=5"></script>
+</body>
+
+</html>

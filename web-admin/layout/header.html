@@ -1,0 +1,40 @@
+<header class="admin-navbar">
+  <div class="admin-nav-left">
+    <button type="button" id="btn-sidebar-toggle" class="btn-sidebar-toggle" aria-label="Mở menu điều hướng">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <a data-route="index.html" href="index.html" class="admin-nav-brand">
+      <div class="admin-nav-logo">
+        <i class="fa-solid fa-spa"></i>
+      </div>
+      <div>
+        <div class="admin-nav-title">SKARE <span>ADMIN</span></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="admin-nav-right">
+    <button type="button" id="btn-theme-toggle" class="btn-theme-toggle" aria-label="Đổi chế độ Sáng / Tối">
+      <i id="theme-toggle-icon" class="fa-solid fa-moon"></i>
+      <span id="theme-toggle-text" class="theme-toggle-text">Chế độ Tối</span>
+    </button>
+
+    <div class="dropdown">
+      <button class="btn-admin-profile dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fa-solid fa-user-shield"></i>
+        <span class="admin-profile-label">Admin: Khải / Hiếu</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end admin-profile-dropdown">
+        <li class="px-3 py-2 border-bottom">
+          <div class="fw-bold text-dark" style="font-size: 13px;">Nhóm Sinh Viên &amp; GVHD</div>
+        </li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger fw-semibold" href="javascript:void(0)"
+            style="font-size: 12.5px;" data-bs-toggle="modal" data-bs-target="#modalLogout">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng Xuất / Đổi Tài Khoản
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

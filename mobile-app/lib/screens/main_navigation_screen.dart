@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/colors.dart';
+import '../services/app_state.dart';
 import 'home_screen.dart';
 import 'category_screen.dart';
 import 'skin_ai_screen.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
-import 'order_history_screen.dart';
-import 'skin_history_screen.dart';
-import 'menu_drawer_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   final VoidCallback? onLogout;
@@ -18,22 +17,94 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver { 
+  final AppState _state = AppState.instance;
   int _currentIndex = 0;
-  bool _showMenuScreen = false;
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  String? _selectedCategory;
+  DateTime? _lastBackPressed;
+  DateTime? _lastBackEventAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this); 
+    _state.init();
+  }
+
+  @override
+  void dispose() { 
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) { 
+    if (state == AppLifecycleState.resumed && _currentIndex == 4) {
+      _state.refreshUserProfile();
+    }
+  }
 
   void _onSelectTab(int index) {
+    _lastBackPressed = null;
     setState(() {
-      _showMenuScreen = false;
       _currentIndex = index;
+    });
+    if (index == 4) {
+      _state.refreshUserProfile();
+    }
+  }
+
+  void _onSelectCategory(String category) {
+    _lastBackPressed = null;
+    setState(() {
+      _selectedCategory = category;
+      _currentIndex = 1;
     });
   }
 
-  void _toggleMenuScreen() {
-    setState(() {
-      _showMenuScreen = !_showMenuScreen;
-    });
+  void _handleBackPress(bool didPop, Object? result) {
+    if (didPop) return;
+
+    final now = DateTime.now();
+    // Bỏ qua nếu cùng 1 cú vuốt/bấm bị bắn lặp trong vòng 400ms
+    if (_lastBackEventAt != null &&
+        now.difference(_lastBackEventAt!) < const Duration(milliseconds: 400)) {
+      debugPrint('BACK_IGNORED_DOUBLE_FIRE (tab=$_currentIndex)');
+      return;
+    }
+    _lastBackEventAt = now;
+
+    // Đang ở tab phụ -> quay về Trang chủ
+    if (_currentIndex != 0) {
+      _lastBackPressed = null;
+      debugPrint('BACK_TO_HOME (from tab=$_currentIndex)');
+      setState(() {
+        _currentIndex = 0;
+      });
+      return;
+    }
+
+    // Hiển thị thông báo thoát ứng dụng nếu người dùng lỡ tay vuốt hoặc bấm thoát 1 lần
+    if (_lastBackPressed == null ||
+        now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+      _lastBackPressed = now;
+      debugPrint('BACK_HOME_FIRST_PRESS -> show snackbar');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Vuốt hoặc bấm 1 lần nữa để thoát khỏi ứng dụng !!!'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
+
+    // Nếu người dùng bấm hoặc vuốt thêm lần nữa thì yêu cầu hợp lệ -> thoát ứng dụng
+    debugPrint('BACK_HOME_EXIT');
+    SystemNavigator.pop();
   }
 
   @override
@@ -41,12 +112,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final List<Widget> screens = [
       HomeScreen(
         onNavigateTab: _onSelectTab,
-        onOpenDrawer: _toggleMenuScreen,
+        onSelectCategory: _onSelectCategory,
       ),
       CategoryScreen(
-        onAddToCart: (pName) {
+        initialCategory: _selectedCategory,
+        onGoToCart: () => _onSelectTab(3),
+        onAddToCart: (product) {
+          _state.addToCart(product);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Đã thêm "$pName" vào Giỏ hàng!')),
+            SnackBar(
+              content: Text('Đã thêm "${product.name}" vào Giỏ hàng !!!'),
+              backgroundColor: AppColors.primaryTeal,
+            ),
           );
         },
       ),
@@ -61,97 +138,83 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         onLogout: () {
           widget.onLogout?.call();
         },
+        onGoToCart: () => _onSelectTab(3),
+        onContinueShopping: () => _onSelectTab(1),
       ),
     ];
 
-    Widget currentBody;
-    if (_showMenuScreen) {
-      // MENU SCREEN (Exact Match Hình 3)
-      currentBody = MenuDrawerScreen(
-        onNavigateTab: (idx) {
-          setState(() {
-            _showMenuScreen = false;
-            _currentIndex = idx;
-          });
-        },
-        onOpenOrderHistory: () {
-          setState(() => _showMenuScreen = false);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const OrderHistoryScreen()));
-        },
-        onOpenSkinHistory: () {
-          setState(() => _showMenuScreen = false);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const SkinHistoryScreen()));
-        },
-        onLogout: () {
-          setState(() => _showMenuScreen = false);
-          widget.onLogout?.call();
-        },
-      );
-    } else {
-      currentBody = IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      );
-    }
-
-    return Scaffold(
-      key: _scaffoldKey,
-      drawer: _buildDrawer(),
-      body: currentBody,
-      // BOTTOM NAVIGATION BAR (Exact Match Hình 3 & Hình 4)
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(
-            top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
-            ),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _handleBackPress,
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: screens,
         ),
-        child: SafeArea(
-          child: SizedBox(
-            height: 60,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(0, Icons.home_rounded, 'Trang chủ'),
-                _buildNavItem(1, Icons.grid_view_rounded, 'Danh mục'),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: const Border(
+              top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 8,
+                offset: const Offset(0, -2),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            child: SizedBox(
+              height: 60,
+              child: ListenableBuilder(
+                listenable: _state,
+                builder: (context, _) {
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildNavItem(0, Icons.home_rounded, 'Trang chủ'),
+                      _buildNavItem(1, Icons.grid_view_rounded, 'Danh mục'),
 
-                // HIGHLIGHTED CENTER AI BUTTON (Cyan Glow, Exact Match Hình 3 & 4)
-                GestureDetector(
-                  onTap: () => _onSelectTab(2),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF0E7490), Color(0xFF06B6D4)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      border: Border.all(color: Colors.white, width: 2.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF06B6D4).withValues(alpha: 0.4),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
+                      // HIGHLIGHTED CENTER AI BUTTON
+                      GestureDetector(
+                        onTap: () => _onSelectTab(2),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0E7490), Color(0xFF06B6D4)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border.all(color: Colors.white, width: 2.5),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF06B6D4).withValues(alpha: 0.4),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(Icons.auto_awesome, color: Colors.white, size: 22),
                         ),
-                      ],
-                    ),
-                    child: const Icon(Icons.auto_awesome, color: Colors.white, size: 22),
-                  ),
-                ),
+                      ),
 
-                _buildNavItem(3, Icons.shopping_cart_outlined, 'Giỏ hàng'),
-                _buildNavItem(4, Icons.person_outline_rounded, 'Tài khoản'),
-              ],
+                      _buildNavItem(
+                        3,
+                        Icons.shopping_cart_outlined,
+                        'Giỏ hàng',
+                        badgeCount: _state.totalCartQuantity,
+                      ),
+                      _buildNavItem(4, Icons.person_outline_rounded, 'Tài khoản'),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -159,8 +222,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final isSelected = !_showMenuScreen && _currentIndex == index;
+  Widget _buildNavItem(int index, IconData icon, String label, {int badgeCount = 0}) {
+    final isSelected = _currentIndex == index;
     return GestureDetector(
       onTap: () => _onSelectTab(index),
       behavior: HitTestBehavior.opaque,
@@ -169,10 +232,31 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 21,
-              color: isSelected ? AppColors.primaryTeal : const Color(0xFF64748B),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  icon,
+                  size: 21,
+                  color: isSelected ? AppColors.primaryTeal : const Color(0xFF64748B),
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    right: -7,
+                    top: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: const BoxDecoration(
+                        color: AppColors.accentRose,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$badgeCount',
+                        style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 3),
             Text(
@@ -182,120 +266,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? AppColors.primaryTeal : const Color(0xFF64748B),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Also style the Drawer identical to Hình 3 if opened via gesture
-  Widget _buildDrawer() {
-    return Drawer(
-      backgroundColor: Colors.white,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar HĐ (Hình 3)
-              Container(
-                width: 58,
-                height: 58,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF59E0B),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Text(
-                    'HĐ',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.black87),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              const Text(
-                'MENU CHÍNH',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF94A3B8),
-                  letterSpacing: 0.8,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              _buildDrawerItem(Icons.home_rounded, 'Trang Chủ', () {
-                Navigator.pop(context);
-                _onSelectTab(0);
-              }),
-              const SizedBox(height: 8),
-
-              _buildDrawerItem(Icons.auto_awesome, 'AI Soi Da Mặt', () {
-                Navigator.pop(context);
-                _onSelectTab(2);
-              }),
-              const SizedBox(height: 8),
-
-              _buildDrawerItem(Icons.grid_view_rounded, 'Danh Mục Mỹ Phẩm Y Khoa', () {
-                Navigator.pop(context);
-                _onSelectTab(1);
-              }),
-              const SizedBox(height: 8),
-
-              _buildDrawerItem(Icons.inventory_2_outlined, 'Lịch Sử Đơn Hàng', () {
-                Navigator.pop(context);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const OrderHistoryScreen()));
-              }),
-              const SizedBox(height: 8),
-
-              _buildDrawerItem(Icons.history_rounded, 'Theo Dõi Cải Thiện Da', () {
-                Navigator.pop(context);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const SkinHistoryScreen()));
-              }),
-              const SizedBox(height: 8),
-
-              _buildDrawerItem(Icons.person_rounded, 'Cài Đặt Tài Khoản', () {
-                Navigator.pop(context);
-                _onSelectTab(4);
-              }),
-              const SizedBox(height: 14),
-
-              _buildDrawerItem(Icons.logout_rounded, 'Đăng Xuất', () {
-                Navigator.pop(context);
-                widget.onLogout?.call();
-              }, isDanger: true),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDrawerItem(IconData icon, String label, VoidCallback onTap, {bool isDanger = false}) {
-    final textColor = isDanger ? const Color(0xFFDC2626) : const Color(0xFF1E293B);
-    final borderColor = isDanger ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: borderColor, width: 1.2),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: textColor),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textColor),
             ),
           ],
         ),

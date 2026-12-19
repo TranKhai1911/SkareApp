@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../constants/colors.dart';
+import '../services/api_service.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
   final VoidCallback? onGoToRegister;
   final VoidCallback? onForgotPassword;
@@ -14,6 +16,121 @@ class LoginScreen extends StatelessWidget {
     this.onGoToRegister,
     this.onForgotPassword,
   });
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    // Kiểm tra xem người dùng đã điền đẩy đủ các trường chưa !!!
+    if (email.isEmpty || password.isEmpty) {
+      _showMessage('Vui lòng điền đầy đủ Email và Mật khẩu để đăng nhập !!!', isError: true);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final result = await ApiService.login(email, password);
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        _showMessage('Đăng nhập thành công !!!');
+        widget.onLoginSuccess();
+      } else {
+        _showMessage(result['message'] ?? 'Sai tài khoản hoặc mật khẩu !!!', isError: true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(
+        'Không kết nối được máy chủ. Kiểm tra lại Backend (tại cổng 1911) hoặc lệnh adb reverse !!!',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red.shade700 : AppColors.primaryTeal,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  static const String _googleWebClientId =
+      '1052432332889-tscif3m6s5ra4ga10mf8mqt6o89dj5c2.apps.googleusercontent.com';
+
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    serverClientId: _googleWebClientId,
+  );
+
+  bool _isGoogleLoading = false;
+
+  Future<void> _handleGoogleLogin() async {
+    setState(() => _isGoogleLoading = true);
+    try {
+      // Đăng xuất phiên chọn cũ trên thiết bị để luôn hiện bảng chọn tài khoản Gmail
+      await _googleSignIn.signOut();
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // Người dùng bấm hủy hộp thoại chọn tài khoản
+        return;
+      }
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null || idToken.isEmpty) {
+        if (!mounted) return;
+        _showMessage(
+          'Không lấy được mã xác thực từ Google. Kiểm tra lại Web Client ID và SHA-1 !!!',
+          isError: true,
+        );
+        return;
+      }
+
+      final result = await ApiService.loginWithGoogle(idToken);
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        _showMessage('Đăng nhập bằng Google thành công !!!');
+        widget.onLoginSuccess();
+      } else {
+        _showMessage(
+          result['message'] ?? 'Đăng nhập Google thất bại !!!',
+          isError: true,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage('Lỗi đăng nhập Google: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,34 +154,46 @@ class LoginScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                'SKARE.VN',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primaryTeal, letterSpacing: 1),
+                'ĐĂNG NHẬP TÀI KHOẢN',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryTeal,
+                  letterSpacing: 1,
+                ),
               ),
               const SizedBox(height: 4),
               const Text(
-                'Mỹ Phẩm Y Khoa & AI Soi Da Mặt',
+                'Chào Mừng Quý Khách Đã Trở Lại',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
               const SizedBox(height: 36),
 
-              // EMAIL INPUT
               TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: 'Email tài khoản',
-                  hintText: 'hieu.huynh@gmail.com',
+                  labelText: 'Email',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   prefixIcon: const Icon(Icons.email_outlined, size: 20),
                 ),
               ),
               const SizedBox(height: 16),
 
-              // PASSWORD INPUT
               TextField(
-                obscureText: true,
+                controller: _passwordController,
+                obscureText: _obscurePassword,
                 decoration: InputDecoration(
-                  labelText: 'Mật khẩu',
+                  labelText: 'Mật Khẩu',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -72,49 +201,68 @@ class LoginScreen extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {
-                    if (onForgotPassword != null) {
-                      onForgotPassword!();
-                    } else {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
-                      );
+                  onPressed: () async {
+                    final returnedEmail = await Navigator.push<String>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ForgotPasswordScreen(
+                          initialEmail: _emailController.text.trim(),
+                        ),
+                      ),
+                    );
+                    if (returnedEmail != null && returnedEmail.isNotEmpty) {
+                      _emailController.text = returnedEmail;
                     }
                   },
-                  child: const Text('Quên mật khẩu?', style: TextStyle(color: AppColors.primaryTeal, fontSize: 12)),
+                  child: const Text(
+                    'Quên mật khẩu?',
+                    style: TextStyle(color: AppColors.primaryTeal, fontSize: 12),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
 
-              // LOGIN BUTTON
               SizedBox(
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton(
-                  onPressed: onLoginSuccess,
+                  onPressed: _isLoading ? null : _handleLogin,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryTeal,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  child: const Text('ĐĂNG NHẬP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                        )
+                      : const Text('ĐĂNG NHẬP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 ),
               ),
               const SizedBox(height: 12),
-
-              // GOOGLE LOGIN BUTTON
+              
               SizedBox(
                 width: double.infinity,
                 height: 46,
                 child: OutlinedButton.icon(
-                  onPressed: onLoginSuccess,
+                  onPressed: (_isLoading || _isGoogleLoading) ? null : _handleGoogleLogin,
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.borderSubtle),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
-                  label: const Text('Tiếp tục với tài khoản Google', style: TextStyle(color: AppColors.textDark, fontSize: 13, fontWeight: FontWeight.w600)),
+                  icon: _isGoogleLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
+                  label: Text(
+                    _isGoogleLoading ? 'Đang kết nối Google...' : 'Tiếp tục với tài khoản Google',
+                    style: const TextStyle(color: AppColors.textDark, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -125,8 +273,8 @@ class LoginScreen extends StatelessWidget {
                   const Text('Chưa có tài khoản? ', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
                   GestureDetector(
                     onTap: () {
-                      if (onGoToRegister != null) {
-                        onGoToRegister!();
+                      if (widget.onGoToRegister != null) {
+                        widget.onGoToRegister!();
                       } else {
                         Navigator.push(
                           context,

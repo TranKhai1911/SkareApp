@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/api_service.dart';
 import 'forgot_password_screen.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
@@ -13,6 +14,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _isLoading = false;
 
   final TextEditingController _currentPassController = TextEditingController();
   final TextEditingController _newPassController = TextEditingController();
@@ -24,6 +26,66 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     _newPassController.dispose();
     _confirmPassController.dispose();
     super.dispose();
+  }
+
+  void _showMessage(String message, {bool isError = true}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.dangerRed : AppColors.primaryTeal,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _handleChangePassword() async {
+    final currentPass = _currentPassController.text;
+    final newPass = _newPassController.text;
+    final confirmPass = _confirmPassController.text;
+
+    if (currentPass.isEmpty || newPass.isEmpty || confirmPass.isEmpty) {
+      _showMessage('Vui lòng điền đầy đủ các trường mật khẩu !!!');
+      return;
+    }
+
+    if (newPass.length < 8) {
+      _showMessage('Mật khẩu mới phải có tối thiểu 8 ký tự !!!');
+      return;
+    }
+
+    final hasUpper = RegExp(r'[A-Z]').hasMatch(newPass);
+    final hasLower = RegExp(r'[a-z]').hasMatch(newPass);
+    final hasDigit = RegExp(r'[0-9]').hasMatch(newPass);
+    if (!hasUpper || !hasLower || !hasDigit) {
+      _showMessage('Mật khẩu mới cần có ít nhất 1 chữ hoa, 1 chữ thường và 1 số !!!');
+      return;
+    }
+
+    if (newPass != confirmPass) {
+      _showMessage('Xác nhận mật khẩu mới không khớp !!!');
+      return;
+    }
+
+    if (currentPass == newPass) {
+      _showMessage('Mật khẩu mới không được trùng với mật khẩu hiện tại !!!');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    final res = await ApiService.changePassword(
+      currentPassword: currentPass,
+      newPassword: newPass,
+    );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res['success'] == true) {
+      _showMessage(res['message'] ?? 'Mật khẩu mới được đổi thành công !!!', isError: false);
+      Navigator.pop(context);
+    } else {
+      _showMessage(res['message'] ?? 'Đổi mật khẩu mới thất bại !!!');
+    }
   }
 
   @override
@@ -75,14 +137,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               const SizedBox(height: 6),
               const Center(
                 child: Text(
-                  'Để bảo mật tài khoản y khoa, vui lòng không chia sẻ mật khẩu cho người khác.',
+                  'Để bảo vệ tài khoản cá nhân, quý khách vui lòng không chia sẻ mật khẩu với bất cứ ai !!!',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.4),
                 ),
               ),
               const SizedBox(height: 28),
 
-              // 1. MẬT KHẨU HIỆN TẠI
+              // Mật khẩu hiện tại
               const Text(
                 'Mật khẩu hiện tại',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark),
@@ -92,7 +154,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 controller: _currentPassController,
                 obscureText: _obscureCurrent,
                 decoration: InputDecoration(
-                  hintText: 'Nhập mật khẩu hiện tại',
+                  hintText: 'Điền mật khẩu hiện tại',
                   hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   prefixIcon: const Icon(Icons.lock_outline, size: 20),
@@ -128,7 +190,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
               const SizedBox(height: 6),
 
-              // 2. MẬT KHẨU MỚI
+              // Mật khẩu mới
               const Text(
                 'Mật khẩu mới',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark),
@@ -138,7 +200,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 controller: _newPassController,
                 obscureText: _obscureNew,
                 decoration: InputDecoration(
-                  hintText: 'Nhập mật khẩu mới',
+                  hintText: 'Điền mật khẩu mới',
                   hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   prefixIcon: const Icon(Icons.lock_reset_outlined, size: 20),
@@ -164,7 +226,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
               const SizedBox(height: 18),
 
-              // 3. XÁC NHẬN MẬT KHẨU MỚI
+              // Xác nhận mật khẩu mới
               const Text(
                 'Xác nhận lại mật khẩu mới',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark),
@@ -174,7 +236,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 controller: _confirmPassController,
                 obscureText: _obscureConfirm,
                 decoration: InputDecoration(
-                  hintText: 'Nhập lại mật khẩu mới',
+                  hintText: 'Điền lại mật khẩu mới',
                   hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   prefixIcon: const Icon(Icons.check_circle_outline, size: 20),
@@ -195,31 +257,28 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
               const SizedBox(height: 28),
 
-              // NÚT CẬP NHẬT MẬT KHẨU
+              // Button cập nhật mật khẩu
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Đổi mật khẩu thành công!'),
-                        backgroundColor: AppColors.primaryTeal,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                    Navigator.pop(context);
-                  },
+                  onPressed: _isLoading ? null : _handleChangePassword,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryTeal,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     elevation: 0,
                   ),
-                  child: const Text(
-                    'CẬP NHẬT MẬT KHẨU',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                        )
+                      : const Text(
+                          'CẬP NHẬT',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
                 ),
               ),
             ],
