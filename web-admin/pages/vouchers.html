@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Mã Giảm Giá - Skare Admin</title>
+  <script src="../js/app-loader.js"></script>
+</head>
+
+<body data-page="vouchers">
+  <div class="app-shell">
+    <div id="layout-header"></div>
+
+    <div class="app-body">
+      <div id="layout-sidebar"></div>
+
+      <div class="app-content-area">
+        <main class="admin-container">
+
+          <div class="admin-header-row flex-wrap gap-2">
+            <div class="admin-header-left">
+              <div class="admin-tag mb-3">
+                <i class="fa-solid fa-ticket"></i> KHUYẾN MÃI &amp; VOUCHER
+              </div>
+              <h1>Quản Lý Mã Giảm Giá</h1>
+            </div>
+            <button type="button" id="btn-open-create-voucher" class="btn-sm-sk btn-approve px-3 py-2">
+              <i class="fa-solid fa-plus"></i> Thêm Mã Giảm Giá
+            </button>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header flex-wrap gap-2">
+              <h2 class="mb-0" id="vouchers-heading">Danh Sách Mã Giảm Giá</h2>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <select id="voucher-status-filter" class="form-select form-select-sm" style="width: auto; min-width: 165px;">
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="active">Đang hoạt động</option>
+                  <option value="upcoming">Sắp diễn ra</option>
+                  <option value="expired">Đã hết hạn</option>
+                  <option value="exhausted">Đã hết lượt</option>
+                  <option value="inactive">Tạm ngưng</option>
+                </select>
+                <input type="text" id="voucher-search-input" class="admin-search-input" placeholder="Tìm theo mã hoặc tiêu đề...">
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="sk-table">
+                <thead>
+                  <tr>
+                    <th>Mã Voucher</th>
+                    <th>Mức Giảm</th>
+                    <th>Điều Kiện</th>
+                    <th>Lượt Dùng</th>
+                    <th>Hiệu Lực (GMT+7)</th>
+                    <th>Trạng Thái</th>
+                    <th>Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody id="vouchers-table-body">
+                  <tr>
+                    <td colspan="7" class="text-center py-4 text-secondary">Đang tải danh sách mã giảm giá...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </main>
+
+        <div id="layout-footer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-modals">
+    <div class="modal fade" id="modalVoucher" tabindex="-1" aria-labelledby="modalVoucherLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="modalVoucherLabel">
+              <i class="fa-solid fa-ticket text-primary me-1"></i>
+              <span id="voucher-modal-title-text">Thêm Mã Giảm Giá Mới</span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+
+          <form id="form-voucher">
+            <div class="modal-body">
+              <input type="hidden" id="voucher-id">
+
+              <div class="row g-3">
+                <div class="col-12 col-md-5">
+                  <label for="voucher-code" class="form-label sk-form-label">Mã Voucher *</label>
+                  <input type="text" id="voucher-code" class="form-control text-uppercase" placeholder="VD: SKARE20K, GIAM15" required maxlength="40">
+                  <div class="form-text" id="voucher-code-hint" style="font-size: 11px;">3–40 ký tự: chữ in hoa, số, dấu - hoặc _</div>
+                </div>
+
+                <div class="col-12 col-md-7">
+                  <label for="voucher-title" class="form-label sk-form-label">Tiêu Đề Hiển Thị *</label>
+                  <input type="text" id="voucher-title" class="form-control" placeholder="VD: Giảm 15% cho đơn từ 300K" required maxlength="150">
+                </div>
+
+                <div class="col-12">
+                  <label for="voucher-description" class="form-label sk-form-label">Mô Tả Chi Tiết</label>
+                  <textarea id="voucher-description" class="form-control" rows="2" placeholder="Ghi chú điều kiện áp dụng hiển thị trên ứng dụng..."></textarea>
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label for="voucher-discount-type" class="form-label sk-form-label">Loại Giảm Giá *</label>
+                  <select id="voucher-discount-type" class="form-select">
+                    <option value="PERCENT">Theo phần trăm (%)</option>
+                    <option value="FIXED">Số tiền cố định (đ)</option>
+                  </select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label for="voucher-discount-value" class="form-label sk-form-label" id="voucher-value-label">Giá Trị Giảm (%) *</label>
+                  <input type="number" id="voucher-discount-value" class="form-control" min="1" step="any" placeholder="VD: 15" required>
+                </div>
+
+                <div class="col-12 col-md-4" id="voucher-max-discount-group">
+                  <label for="voucher-max-discount" class="form-label sk-form-label">Giảm Tối Đa (đ)</label>
+                  <input type="number" id="voucher-max-discount" class="form-control" min="1000" step="1000" placeholder="Để trống nếu không trần">
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label for="voucher-min-order" class="form-label sk-form-label">Đơn Tối Thiểu (đ)</label>
+                  <input type="number" id="voucher-min-order" class="form-control" min="0" step="1000" value="0">
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label for="voucher-usage-limit" class="form-label sk-form-label">Tổng Lượt Dùng</label>
+                  <input type="number" id="voucher-usage-limit" class="form-control" min="1" step="1" placeholder="Trống = Không giới hạn">
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label for="voucher-per-user-limit" class="form-label sk-form-label">Lượt / Mỗi Khách</label>
+                  <input type="number" id="voucher-per-user-limit" class="form-control" min="1" step="1" placeholder="Trống = Không giới hạn">
+                  <div class="form-text" style="font-size: 11px;">POS tính lượt theo tk Admin.</div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label for="voucher-starts-at" class="form-label sk-form-label">Bắt Đầu Từ *</label>
+                  <input type="datetime-local" id="voucher-starts-at" class="form-control" required>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label for="voucher-ends-at" class="form-label sk-form-label">Kết Thúc Lúc</label>
+                  <input type="datetime-local" id="voucher-ends-at" class="form-control">
+                  <div class="form-text" style="font-size: 11px;">Để trống nếu không giới hạn thời gian.</div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="voucher-is-active" checked>
+                    <label class="form-check-label fw-semibold" for="voucher-is-active" style="font-size: 13px;">
+                      Kích hoạt mã giảm giá ngay
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+              <button type="submit" id="btn-save-voucher" class="btn-sm-sk btn-approve px-3 py-2">
+                <i class="fa-solid fa-floppy-disk"></i> Lưu Mã Giảm Giá
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>

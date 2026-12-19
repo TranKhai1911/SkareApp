@@ -1,13 +1,10 @@
 /**
  * SKARE ADMIN POS CONTROLLER
- * Tích hợp API:
- * - GET /api/products (lọc theo skin_type / acne_level / search)
- * - POST /api/orders
- * - PUT /api/orders/:id/status (khi hoàn thành ngay tại quầy)
  */
 (function (window, document) {
   let posProducts = [];
   let cart = [];
+  let appliedVoucher = null;
   const knownSkinTypes = new Set();
   const knownAcneLevels = new Set();
   let searchTimer = null;
@@ -32,6 +29,68 @@
       acne_level: document.getElementById('pos-acne-filter')?.value.trim() || '',
       search: document.getElementById('pos-product-search')?.value.trim() || '',
     };
+  }
+
+  function getCartSubtotal() {
+    return cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  }
+
+  function setVoucherFeedback(message, type = 'muted') {
+    const el = document.getElementById('pos-voucher-feedback');
+    if (!el) return;
+    if (!message) {
+      el.textContent = '';
+      el.className = 'mt-1';
+      return;
+    }
+    const clsMap = {
+      success: 'text-success fw-semibold',
+      danger: 'text-danger fw-semibold',
+      warning: 'text-warning fw-semibold',
+      muted: 'text-secondary',
+    };
+    el.className = `mt-1 ${clsMap[type] || 'text-secondary'}`;
+    el.textContent = message;
+  }
+
+  function updateTotalsDisplay() {
+    const subtotalEl = document.getElementById('pos-cart-subtotal');
+    const discountRow = document.getElementById('pos-discount-row');
+    const discountLabel = document.getElementById('pos-discount-label');
+    const discountAmtEl = document.getElementById('pos-discount-amount');
+    const totalEl = document.getElementById('pos-cart-total');
+    const removeBtn = document.getElementById('btn-pos-remove-voucher');
+
+    const subtotal = getCartSubtotal();
+    const discount =
+      appliedVoucher && cart.length > 0 ? Number(appliedVoucher.discount_amount || 0) : 0;
+    const finalTotal = Math.max(0, subtotal - discount);
+
+    if (subtotalEl) subtotalEl.textContent = window.SkareAPI.formatCurrency(subtotal);
+    if (discountRow && discountLabel && discountAmtEl) {
+      if (appliedVoucher && discount > 0) {
+        discountRow.classList.remove('d-none');
+        discountLabel.textContent = `Giảm (${appliedVoucher.code}):`;
+        discountAmtEl.textContent = `-${window.SkareAPI.formatCurrency(discount)}`;
+      } else {
+        discountRow.classList.add('d-none');
+      }
+    }
+    if (removeBtn) {
+      removeBtn.classList.toggle('d-none', !appliedVoucher);
+    }
+    if (totalEl) totalEl.textContent = window.SkareAPI.formatCurrency(finalTotal);
+  }
+
+  function invalidateVoucherPreview(reason = '') {
+    const hadVoucher = Boolean(appliedVoucher);
+    appliedVoucher = null;
+    if (hadVoucher && reason) {
+      setVoucherFeedback(reason, 'warning');
+    } else if (hadVoucher && !cart.length) {
+      setVoucherFeedback('');
+    }
+    updateTotalsDisplay();
   }
 
   function populateFilterOptions(products) {
@@ -81,7 +140,7 @@
     if (!products.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="5" class="text-center py-3 text-secondary">Không có sản phẩm phù hợp với từ khóa tìm kiếm !!!</td>
+          <td colspan="5" class="text-center py-3 text-secondary">Không có sản phẩm phù hợp !!!</td>
         </tr>
       `;
       return;
@@ -117,24 +176,21 @@
 
   function renderCart() {
     const tbody = document.getElementById('pos-cart-body');
-    const totalEl = document.getElementById('pos-cart-total');
-    if (!tbody || !totalEl) return;
+    if (!tbody) return;
 
     if (!cart.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="4" class="text-center py-3 text-secondary">Chưa có sản phẩm trong giỏ hàng !!!</td>
+          <td colspan="4" class="text-center py-3 text-secondary">Chưa có sản phẩm nào trong giỏ hàng !!!</td>
         </tr>
       `;
-      totalEl.textContent = '0 đ';
+      updateTotalsDisplay();
       return;
     }
 
-    let total = 0;
     tbody.innerHTML = cart
       .map((item) => {
         const lineTotal = Number(item.price) * item.quantity;
-        total += lineTotal;
         return `
           <tr>
             <td class="table-text-wrap">
@@ -159,7 +215,7 @@
       })
       .join('');
 
-    totalEl.textContent = window.SkareAPI.formatCurrency(total);
+    updateTotalsDisplay();
   }
 
   function addToCart(productId) {
@@ -173,7 +229,7 @@
     const existing = cart.find((item) => Number(item.product_id) === Number(productId));
     if (existing) {
       if (existing.quantity >= Number(product.stock)) {
-        window.SkareAPI.showToast('Vượt quá số lượng sản phẩm hiện đang tồn kho !!!', 'warning');
+        window.SkareAPI.showToast('Vượt quá số lượng sản phẩm đang tồn kho !!!', 'warning');
         return;
       }
       existing.quantity += 1;
@@ -186,6 +242,7 @@
         quantity: 1,
       });
     }
+    invalidateVoucherPreview('Giỏ hàng vừa thay đổi — bấm Áp Mã để tính lại !!!');
     renderCart();
   }
 
@@ -200,6 +257,79 @@
     posProducts = Array.isArray(data) ? data : [];
     populateFilterOptions(posProducts);
     renderProductsTable(posProducts);
+  }
+
+  async function handleApplyVoucher() {
+    if (!cart.length) {
+      setVoucherFeedback('Vui lòng thêm sản phẩm vào giỏ trước khi áp mã !!!', 'warning');
+      window.SkareAPI.showToast('Giỏ hàng đang trống.', 'warning');
+      return;
+    }
+
+    const voucherInput = document.getElementById('pos-voucher-code');
+    const code = voucherInput?.value.trim().toUpperCase() || '';
+    if (!code) {
+      setVoucherFeedback('Vui lòng nhập mã giảm giá !!!', 'warning');
+      voucherInput?.focus();
+      return;
+    }
+
+    const btn = document.getElementById('btn-pos-apply-voucher');
+    const originalHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    }
+
+    try {
+      const res = await window.SkareAPI.request('/vouchers/validate', {
+        method: 'POST',
+        body: JSON.stringify({
+          code,
+          items: cart.map((item) => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+          })),
+        }),
+      });
+
+      appliedVoucher = {
+        code: res?.voucher?.code || code,
+        title: res?.voucher?.title || '',
+        discount_amount: Number(res?.discount_amount || 0),
+        subtotal: Number(res?.subtotal || getCartSubtotal()),
+        final_total: Number(res?.final_total || 0),
+      };
+      if (voucherInput) voucherInput.value = appliedVoucher.code;
+
+      setVoucherFeedback(
+        `Áp dụng ${appliedVoucher.code} thành công (-${window.SkareAPI.formatCurrency(appliedVoucher.discount_amount)})`,
+        'success'
+      );
+      window.SkareAPI.showToast(
+        res?.message || `Đã áp dụng mã ${appliedVoucher.code}!`,
+        'success'
+      );
+      updateTotalsDisplay();
+    } catch (error) {
+      appliedVoucher = null;
+      setVoucherFeedback(error.message || 'Mã giảm giá không hợp lệ !!!', 'danger');
+      window.SkareAPI.showToast(error.message || 'Mã giảm giá không hợp lệ !!!', 'danger');
+      updateTotalsDisplay();
+    } finally {
+      if (btn && document.body.contains(btn)) {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+  }
+
+  function handleRemoveVoucher() {
+    appliedVoucher = null;
+    const voucherInput = document.getElementById('pos-voucher-code');
+    if (voucherInput) voucherInput.value = '';
+    setVoucherFeedback('');
+    updateTotalsDisplay();
   }
 
   async function handleCreateOrder() {
@@ -218,7 +348,7 @@
     const address = addressInput?.value.trim() || 'Mua tại quầy (POS)';
     const paymentMethod = methodSelect?.value || 'CASH';
     const paymentStatus = statusSelect?.value || (paymentMethod === 'CASH' ? 'PAID' : 'UNPAID');
-    const voucherCode = voucherInput?.value.trim().toUpperCase() || '';
+    const voucherCode = appliedVoucher?.code || voucherInput?.value.trim().toUpperCase() || '';
     const note = noteInput?.value.trim() || '';
     const completeNow = Boolean(completeNowCheck?.checked);
 
@@ -271,8 +401,10 @@
       }
 
       cart = [];
+      appliedVoucher = null;
       renderCart();
       if (voucherInput) voucherInput.value = '';
+      setVoucherFeedback('');
       if (noteInput) noteInput.value = '';
       if (addressInput) addressInput.value = 'Mua tại quầy (POS)';
 
@@ -290,7 +422,7 @@
     } catch (error) {
       window.SkareAPI.showToast(error.message || 'Khởi tạo đơn hàng thất bại !!!', 'danger');
     } finally {
-      if (btn) {
+      if (btn && document.body.contains(btn)) {
         btn.disabled = false;
         btn.innerHTML = originalHtml;
       }
@@ -334,11 +466,39 @@
             window.SkareAPI.showToast(err.message || 'Không tải được sản phẩm !!!', 'danger')
           );
         }, 300);
+        return;
+      }
+      if (e.target && e.target.id === 'pos-voucher-code') {
+        const typed = e.target.value.trim().toUpperCase();
+        if (appliedVoucher && typed !== appliedVoucher.code) {
+          invalidateVoucherPreview('Mã đã sửa — bấm Áp Mã để kiểm tra lại !!!');
+        } else if (!typed) {
+          invalidateVoucherPreview('');
+          setVoucherFeedback('');
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!isPosPage()) return;
+      if (e.target && e.target.id === 'pos-voucher-code' && e.key === 'Enter') {
+        e.preventDefault();
+        handleApplyVoucher();
       }
     });
 
     document.addEventListener('click', (e) => {
       if (!isPosPage()) return;
+
+      if (e.target.closest('#btn-pos-apply-voucher')) {
+        handleApplyVoucher();
+        return;
+      }
+
+      if (e.target.closest('#btn-pos-remove-voucher')) {
+        handleRemoveVoucher();
+        return;
+      }
 
       const addBtn = e.target.closest('#pos-products-body button[data-add-cart]');
       if (addBtn) {
@@ -355,6 +515,7 @@
           if (item.quantity <= 0) {
             cart = cart.filter((c) => Number(c.product_id) !== id);
           }
+          invalidateVoucherPreview('Giỏ hàng vừa thay đổi — bấm Áp Mã để tính lại !!!');
           renderCart();
         }
         return;
@@ -366,10 +527,11 @@
         const item = cart.find((c) => Number(c.product_id) === id);
         if (item) {
           if (item.quantity >= item.stock) {
-            window.SkareAPI.showToast('Vượt quá số lượng sản phẩm hiện đang tồn kho !!!', 'warning');
+            window.SkareAPI.showToast('Vượt quá số lượng sản phẩm đang tồn kho !!!', 'warning');
             return;
           }
           item.quantity += 1;
+          invalidateVoucherPreview('Giỏ hàng vừa thay đổi — bấm Áp Mã để tính lại !!!');
           renderCart();
         }
         return;
@@ -379,12 +541,15 @@
       if (removeBtn) {
         const id = Number(removeBtn.getAttribute('data-remove-cart'));
         cart = cart.filter((c) => Number(c.product_id) !== id);
+        invalidateVoucherPreview('Giỏ hàng vừa thay đổi — bấm Áp Mã để tính lại !!!');
         renderCart();
         return;
       }
 
       if (e.target.closest('#btn-pos-clear-cart')) {
         cart = [];
+        invalidateVoucherPreview('');
+        setVoucherFeedback('');
         renderCart();
         return;
       }

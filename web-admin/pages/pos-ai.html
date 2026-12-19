@@ -110,8 +110,17 @@
                   </div>
 
                   <div class="mb-2">
-                    <label for="pos-voucher-code" class="form-label sk-form-label">Mã giảm giá (nếu có)</label>
-                    <input type="text" id="pos-voucher-code" class="form-control form-control-sm text-uppercase" placeholder="Nhập mã voucher nếu có...">
+                    <label for="pos-voucher-code" class="form-label sk-form-label">Mã giảm giá (tùy chọn)</label>
+                    <div class="input-group input-group-sm">
+                      <input type="text" id="pos-voucher-code" class="form-control text-uppercase" placeholder="Nhập mã voucher nếu có...">
+                      <button type="button" id="btn-pos-apply-voucher" class="btn btn-outline-primary fw-semibold">
+                        <i class="fa-solid fa-ticket"></i> Áp Mã
+                      </button>
+                      <button type="button" id="btn-pos-remove-voucher" class="btn btn-outline-danger d-none" title="Gỡ mã giảm giá">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                    <div id="pos-voucher-feedback" class="mt-1" style="font-size: 11.5px;"></div>
                   </div>
 
                   <div class="mb-2">
@@ -131,13 +140,23 @@
                     </label>
                   </div>
 
-                  <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="fw-bold text-secondary">Tạm Tính:</span>
-                    <strong id="pos-cart-total" style="font-size: 18px; color: #e11d48;">0 đ</strong>
+                  <div class="border-top pt-2 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 13px;">
+                      <span class="text-secondary">Tạm tính:</span>
+                      <span id="pos-cart-subtotal" class="fw-semibold">0 đ</span>
+                    </div>
+                    <div id="pos-discount-row" class="d-flex justify-content-between align-items-center mb-1 d-none" style="font-size: 13px; color: #0f766e;">
+                      <span id="pos-discount-label">Giảm giá voucher:</span>
+                      <strong id="pos-discount-amount">-0 đ</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                      <span class="fw-bold text-secondary">Tổng Thanh Toán:</span>
+                      <strong id="pos-cart-total" style="font-size: 18px; color: #e11d48;">0 đ</strong>
+                    </div>
                   </div>
 
                   <button type="button" id="btn-pos-create-order" class="btn-sm-sk btn-approve w-100 justify-content-center py-2">
-                    <i class="fa-solid fa-receipt"></i> Tạo Đơn Hàng
+                    <i class="fa-solid fa-receipt"></i> Khởi Tạo Đơn Hàng
                   </button>
                 </div>
               </div>

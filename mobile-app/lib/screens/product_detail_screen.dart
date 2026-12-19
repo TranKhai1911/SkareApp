@@ -3,6 +3,8 @@ import '../constants/colors.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
 import 'checkout_screen.dart';
+import '../services/api_service.dart';
+import '../widgets/product_review_section.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
@@ -41,7 +43,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
       final normalized = url.startsWith('/') ? url : '/$url';
       return Image.network(
-        'http://127.0.0.1:1911$normalized',
+        'ApiService.resolveImageUrl(url)$normalized',
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) =>
             const Icon(Icons.sanitizer, size: 90, color: AppColors.primaryTeal),
@@ -328,44 +330,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Đánh giá từ khách hàng đã soi da',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textDark,
-                            ),
-                          ),
-                          Text(
-                            '${p.rating} ★ (${p.ratingCount})',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFFF97316),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _buildReviewItem(
-                        name: 'Ngọc Anh',
-                        skinTag: p.suitableSkinTypes.isNotEmpty
-                            ? p.suitableSkinTypes.first
-                            : 'Mọi Loại Da',
-                        comment:
-                            'Mình quét AI ra đúng loại da này và đặt dùng thử 2 tuần, bề mặt da dịu hơn hẳn và ít đổ dầu vùng chữ T.',
-                        date: '2 ngày trước',
-                      ),
-                      const Divider(height: 20),
-                      _buildReviewItem(
-                        name: 'Minh Khoa',
-                        skinTag: 'Đã xác nhận Soi Da AI',
-                        comment:
-                            'Hàng chính hãng đúng mô tả, đóng gói rất cẩn thận và giao nhanh.',
-                        date: '5 ngày trước',
+                      ProductReviewSection(
+                        productId: widget.product.id,
+                        productName: widget.product.name,
                       ),
                     ],
                   ),

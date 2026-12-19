@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/app_state.dart';
 import 'order_detail_screen.dart';
 import 'product_detail_screen.dart';
+import '../services/api_service.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
   final VoidCallback? onGoToCart;
@@ -60,27 +61,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (url.isEmpty) {
       return Icon(Icons.sanitizer, size: fallbackSize, color: AppColors.primaryTeal);
     }
-    if (url.startsWith('http://') || url.startsWith('https://')) {
+    if (url.startsWith('http://') ||
+        url.startsWith('https://') ||
+        url.startsWith('/uploads/') ||
+        url.startsWith('uploads/')) {
       return Image.network(
-        url,
+        ApiService.resolveImageUrl(url),
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) =>
-            Icon(Icons.sanitizer, size: fallbackSize, color: AppColors.primaryTeal),
-      );
-    }
-    if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
-      final normalized = url.startsWith('/') ? url : '/$url';
-      return Image.network(
-        'http://localhost:1911$normalized',
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) =>
+        errorBuilder: (_, _, _) =>
             Icon(Icons.sanitizer, size: fallbackSize, color: AppColors.primaryTeal),
       );
     }
     return Image.asset(
       url,
       fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) =>
+      errorBuilder: (_, _, _) =>
           Icon(Icons.sanitizer, size: fallbackSize, color: AppColors.primaryTeal),
     );
   }
@@ -595,32 +590,38 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF97316),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${p.rating}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
+                      if (p.ratingCount > 0) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF97316),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                p.rating.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            const Icon(Icons.star, color: Colors.white, size: 9.5),
-                          ],
+                              const Icon(Icons.star, color: Colors.white, size: 9.5),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '(${p.ratingCount})',
-                        style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
-                      ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '(${p.ratingCount})',
+                          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                        ),
+                      ] else
+                        const Text(
+                          'Chưa có đánh giá',
+                          style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                        ),
                       const Spacer(),
                       const Icon(
                         Icons.shopping_cart_outlined,

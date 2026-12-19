@@ -1,4 +1,5 @@
 const AppError = require('../../utils/appError');
+const voucherDto = require('./voucher.dto');
 const voucherModel = require('./voucher.model');
 
 function normalizeVoucherCode(rawCode) {
@@ -40,18 +41,18 @@ function evaluateVoucher(voucher, userUsedCount, subtotal, now = new Date()) {
   let missingAmount = 0;
 
   if (!voucher.is_active) {
-    reason = 'Mã giảm giá hiện đang tạm ngưng hoạt động.';
+    reason = 'Mã giảm giá hiện đang tạm ngưng hoạt động !!!';
   } else if (now < new Date(voucher.starts_at)) {
-    reason = 'Mã giảm giá chưa đến thời gian áp dụng.';
+    reason = 'Mã giảm giá chưa đến thời gian áp dụng !!!';
   } else if (voucher.ends_at && now > new Date(voucher.ends_at)) {
-    reason = 'Mã giảm giá đã hết hạn sử dụng.';
+    reason = 'Mã giảm giá đã hết hạn sử dụng !!!';
   } else if (usageLimit !== null && usedCount >= usageLimit) {
-    reason = 'Mã giảm giá đã hết lượt sử dụng.';
+    reason = 'Mã giảm giá đã hết lượt sử dụng !!!';
   } else if (perUserLimit !== null && safeUserUsed >= perUserLimit) {
-    reason = 'Quý khách đã sử dụng hết lượt áp dụng cho mã này.';
+    reason = 'Quý khách đã sử dụng hết lượt áp dụng cho mã này !!!';
   } else if (safeSubtotal < minOrder) {
     missingAmount = minOrder - safeSubtotal;
-    reason = `Mua thêm ${formatVnd(missingAmount)} để áp dụng mã này.`;
+    reason = `Mua thêm ${formatVnd(missingAmount)} để áp dụng mã này !!!`;
   }
 
   const eligible = reason === null;
@@ -224,6 +225,127 @@ async function refundVoucherInTransaction(orderId, client) {
   return voucherModel.refundVoucherUsageByOrderId(orderId, client);
 }
 
+function serializeAdminVoucher(voucher) {
+  return {
+    ...serializeVoucher(voucher),
+    is_active: Boolean(voucher.is_active),
+    computed_status: voucher.computed_status || (voucher.is_active ? 'ACTIVE' : 'INACTIVE'),
+    reference_count: Number(voucher.reference_count || 0),
+    updated_at: voucher.updated_at || null,
+  };
+}
+
+function mapVoucherDbError(error) {
+  if (error instanceof AppError) return error;
+  if (error.code === '23505') {
+    return new AppError('Mã giảm giá này đã tồn tại trên hệ thống !!!', 409);
+  }
+  if (error.code === '23514') {
+    return new AppError(
+      `Dữ liệu vi phạm ràng buộc DB (${error.constraint || 'CHECK'}). Vui lòng kiểm tra discount_type/giá trị !!!`,
+      400
+    );
+  }
+  if (error.code === '23503') {
+    return new AppError(
+      'Mã giảm giá đang được tham chiếu bởi đơn hàng, hãy chuyển sang Tạm ngưng thay vì xóa !!!',
+      409
+    );
+  }
+  return error;
+}
+
+async function getAdminVouchers(query = {}) {
+  const filters = voucherDto.parseAdminVoucherFilterDto(query);
+  const rows = await voucherModel.findAllVouchersForAdmin(filters);
+  return {
+    success: true,
+    vouchers: rows.map(serializeAdminVoucher),
+  };
+}
+
+async function createAdminVoucher(body = {}) {
+  const dto = voucherDto.parseCreateVoucherDto(body);
+  try {
+    const created = await voucherModel.createVoucher(dto);
+    return {
+      success: true,
+      message: `Đã tạo mã giảm giá ${created.code} thành công !!!`,
+      voucher: serializeAdminVoucher(created),
+    };
+  } catch (error) {
+    throw mapVoucherDbError(error);
+  }
+}
+
+async function updateAdminVoucher(rawId, body = {}) {
+  const voucherId = voucherDto.parseVoucherIdParam(rawId);
+  const existing = await voucherModel.findVoucherById(voucherId);
+  if (!existing) {
+    throw new AppError('Không tìm thấy mã giảm giá !!!', 404);
+  }
+
+  const dto = voucherDto.parseUpdateVoucherDto(body, existing);
+  try {
+    const updated = await voucherModel.updateVoucherById(voucherId, dto);
+    return {
+      success: true,
+      message: `Đã cập nhật mã giảm giá ${updated.code} !!!`,
+      voucher: serializeAdminVoucher(updated),
+    };
+  } catch (error) {
+    throw mapVoucherDbError(error);
+  }
+}
+
+async function toggleAdminVoucher(rawId, body = {}) {
+  const voucherId = voucherDto.parseVoucherIdParam(rawId);
+  const existing = await voucherModel.findVoucherById(voucherId);
+  if (!existing) {
+    throw new AppError('Không tìm thấy mã giảm giá !!!', 404);
+  }
+
+  const nextActive =
+    body && body.is_active !== undefined
+      ? voucherDto.parseBooleanValue(body.is_active, !existing.is_active)
+      : !existing.is_active;
+
+  const updated = await voucherModel.toggleVoucherActive(voucherId, nextActive);
+  return {
+    success: true,
+    message: nextActive
+      ? `Đã kích hoạt lại mã ${updated.code} !!!`
+      : `Đã tạm ngưng mã ${updated.code} !!!`,
+    voucher: serializeAdminVoucher(updated),
+  };
+}
+
+async function deleteAdminVoucher(rawId) {
+  const voucherId = voucherDto.parseVoucherIdParam(rawId);
+  const existing = await voucherModel.findVoucherById(voucherId);
+  if (!existing) {
+    throw new AppError('Không tìm thấy mã giảm giá !!!', 404);
+  }
+
+  const refCount = await voucherModel.countVoucherReferences(voucherId);
+  if (refCount > 0) {
+    throw new AppError(
+      `Mã ${existing.code} đã được đơn hàng sử dụng nên không thể xóa. Vui lòng dùng nút Tạm ngưng!`,
+      409
+    );
+  }
+
+  try {
+    await voucherModel.deleteVoucherById(voucherId);
+    return {
+      success: true,
+      message: `Đã xóa mã giảm giá ${existing.code}.`,
+    };
+  } catch (error) {
+    throw mapVoucherDbError(error);
+  }
+}
+
 module.exports = {
   normalizeVoucherCode,
   getAvailableVouchers,
@@ -231,4 +353,9 @@ module.exports = {
   applyVoucherInTransaction,
   recordVoucherUsageInTransaction,
   refundVoucherInTransaction,
+  getAdminVouchers,
+  createAdminVoucher,
+  updateAdminVoucher,
+  toggleAdminVoucher,
+  deleteAdminVoucher,
 };

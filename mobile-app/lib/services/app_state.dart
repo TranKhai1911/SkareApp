@@ -392,6 +392,11 @@ class AppState extends ChangeNotifier {
   String _mapPaymentMethodToUi(String rawMethod, String rawPayStatus) {
     final m = rawMethod.toUpperCase();
     final ps = rawPayStatus.toUpperCase();
+    if (m == 'CASH') {
+      return ps == 'PAID'
+          ? 'Tiền mặt tại quầy (Đã thanh toán)'
+          : 'Tiền mặt tại quầy (POS)';
+    }
     if (m == 'VIETQR' || m.contains('VIETQR')) {
       if (ps == 'PAID') return 'Chuyển khoản VietQR (Đã thanh toán)';
       if (ps == 'WAITING_CONFIRM') return 'Chuyển khoản VietQR (Chờ xác nhận)';
@@ -446,6 +451,12 @@ class AppState extends ChangeNotifier {
         final totalAmt =
             (double.tryParse(row['total_amount']?.toString() ?? '0') ?? 0).round();
 
+        final rawMethod = row['payment_method']?.toString() ?? 'COD';
+        final rawAddr = row['address']?.toString() ?? 'Chưa cập nhật địa chỉ';
+        final isPos = rawMethod.toUpperCase() == 'CASH' ||
+            RegExp(r'\bpos\b', caseSensitive: false).hasMatch(rawAddr) ||
+            rawAddr.toLowerCase().contains('tại quầy');
+
         return OrderRecord(
           id: '#SKR-$orderId',
           date: _formatIsoDate(row['created_at']?.toString()),
@@ -453,12 +464,13 @@ class AppState extends ChangeNotifier {
           items: parsedItems,
           totalAmount: totalAmt,
           status: _mapDbStatusToUi(row['status']?.toString() ?? 'PENDING'),
-          channel: 'Mua online',
+          channel: isPos ? 'Mua tại quầy (POS)' : 'Mua online',
           paymentMethod: _mapPaymentMethodToUi(
-            row['payment_method']?.toString() ?? 'COD',
+            rawMethod,
             row['payment_status']?.toString() ?? 'UNPAID',
           ),
-          shippingAddress: row['address']?.toString() ?? 'Chưa cập nhật địa chỉ',
+          paymentMethodRaw: rawMethod,
+          shippingAddress: rawAddr,
           recipientName: row['customer_name']?.toString() ?? fullName,
           recipientPhone: row['customer_phone']?.toString() ?? phone,
           cancelReason: row['cancel_reason']?.toString(),
@@ -536,6 +548,7 @@ class AppState extends ChangeNotifier {
         status: 'Mới đặt',
         channel: 'Mua online',
         paymentMethod: _mapPaymentMethodToUi(paymentMethod, paymentStatus),
+        paymentMethodRaw: paymentMethod,
         shippingAddress: shippingAddr,
         recipientName: fullName,
         recipientPhone: phone,

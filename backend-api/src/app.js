@@ -15,6 +15,7 @@ const userRoutes = require('./modules/user/user.route');
 const voucherRoutes = require('./modules/voucher/voucher.route');
 const cartRoutes = require('./modules/cart/cart.route');
 const statsRoutes = require('./modules/stats/stats.route');
+const reviewRoutes = require('./modules/review/review.route');
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/vouchers', voucherRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // Global error handler
 app.use(errorHandler);

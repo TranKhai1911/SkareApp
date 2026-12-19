@@ -72,8 +72,8 @@ class Product {
     required this.description,
     this.usage = 'Sử dụng sáng và tối sau bước làm sạch. Thoa lượng vừa đủ lên da và massage nhẹ nhàng.',
     this.ingredients = 'Xem chi tiết thành phần hoạt chất trên bao bì sản phẩm chính hãng.',
-    this.rating = 4.8,
-    this.ratingCount = 24,
+    this.rating = 0.0,
+    this.ratingCount = 0,
     this.qaCount = 12,
     this.soldPercent = 0.25,
     this.isFlashDeal = false,
@@ -111,6 +111,11 @@ class Product {
     final totalPool = parsedStock + parsedSold;
     final computedSoldPercent = totalPool > 0 ? (parsedSold / totalPool) : 0.0;
 
+    final parsedRating =
+        double.tryParse((json['avg_rating'] ?? json['rating'])?.toString() ?? '') ?? 0.0;
+    final parsedRatingCount =
+        int.tryParse((json['review_count'] ?? json['rating_count'])?.toString() ?? '') ?? 0;
+    
     return Product(
       id: json['product_id'].toString(),
       sku: 'SP${json['product_id'].toString().padLeft(4, '0')}',
@@ -130,6 +135,8 @@ class Product {
           ? rawDesc
           : 'Sản phẩm dược mỹ phẩm chính hãng được phân phối tại hệ thống SkareApp !!!',
       soldPercent: computedSoldPercent,
+      rating: parsedRating,
+      ratingCount: parsedRatingCount,
     );
   }
 
@@ -174,6 +181,7 @@ class OrderRecord {
   String status;
   final String channel;
   final String paymentMethod;
+  final String paymentMethodRaw;
   final String shippingAddress;
   final String? recipientName;
   final String? recipientPhone;
@@ -182,6 +190,18 @@ class OrderRecord {
   List<CartItem> get safeItems => items ?? const [];
   String get safeRecipientName => recipientName ?? 'Khách hàng SkareApp';
   String get safeRecipientPhone => recipientPhone ?? '';
+  int? get numericId => int.tryParse(id.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  bool get isPosOrder {
+    final method = paymentMethodRaw.toUpperCase();
+    final addr = shippingAddress.toLowerCase();
+    return method == 'CASH' ||
+        channel.toLowerCase().contains('quầy') ||
+        RegExp(r'\bpos\b', caseSensitive: false).hasMatch(shippingAddress) ||
+        addr.contains('tại quầy');
+  }
+
+  bool get isOnlineOrder => !isPosOrder;
 
   OrderRecord({
     required this.id,
@@ -192,6 +212,7 @@ class OrderRecord {
     required this.status,
     this.channel = 'Mua online',
     required this.paymentMethod,
+    this.paymentMethodRaw = 'COD',
     required this.shippingAddress,
     this.recipientName,
     this.recipientPhone,
@@ -231,4 +252,171 @@ class StoreBranch {
     required this.address,
     required this.name,
   });
+}
+
+
+class ProductReview {
+  final int reviewId;
+  final int productId;
+  final int userId;
+  final int orderId;
+  final int rating;
+  final String comment;
+  final String? skinTypeSnapshot;
+  final String customerName;
+  final String? customerAvatar;
+  final bool isVerifiedPurchase;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  const ProductReview({
+    required this.reviewId,
+    required this.productId,
+    required this.userId,
+    required this.orderId,
+    required this.rating,
+    required this.comment,
+    this.skinTypeSnapshot,
+    required this.customerName,
+    this.customerAvatar,
+    this.isVerifiedPurchase = true,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ProductReview.fromJson(Map<String, dynamic> json) {
+    return ProductReview(
+      reviewId: int.tryParse(json['review_id']?.toString() ?? '0') ?? 0,
+      productId: int.tryParse(json['product_id']?.toString() ?? '0') ?? 0,
+      userId: int.tryParse(json['user_id']?.toString() ?? '0') ?? 0,
+      orderId: int.tryParse(json['order_id']?.toString() ?? '0') ?? 0,
+      rating: int.tryParse(json['rating']?.toString() ?? '0') ?? 0,
+      comment: (json['comment'] ?? '').toString(),
+      skinTypeSnapshot: json['skin_type_snapshot']?.toString(),
+      customerName: (json['customer_name'] ?? 'Khách hàng Skare').toString(),
+      customerAvatar: json['customer_avatar']?.toString(),
+      isVerifiedPurchase: json['is_verified_purchase'] != false,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+    );
+  }
+}
+
+class ProductReviewSummary {
+  final int productId;
+  final double avgRating;
+  final int reviewCount;
+  final Map<int, int> ratingBreakdown;
+  final List<ProductReview> reviews;
+
+  const ProductReviewSummary({
+    required this.productId,
+    required this.avgRating,
+    required this.reviewCount,
+    required this.ratingBreakdown,
+    required this.reviews,
+  });
+
+  factory ProductReviewSummary.fromJson(Map<String, dynamic> json) {
+    final breakdown = <int, int>{5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+    final rawBreakdown = json['rating_breakdown'];
+    if (rawBreakdown is Map) {
+      for (int star = 1; star <= 5; star++) {
+        breakdown[star] =
+            int.tryParse(rawBreakdown['$star']?.toString() ?? '0') ?? 0;
+      }
+    }
+
+    final rawList = json['reviews'] as List<dynamic>? ?? [];
+    return ProductReviewSummary(
+      productId: int.tryParse(json['product_id']?.toString() ?? '0') ?? 0,
+      avgRating: double.tryParse(json['avg_rating']?.toString() ?? '0') ?? 0.0,
+      reviewCount: int.tryParse(json['review_count']?.toString() ?? '0') ?? 0,
+      ratingBreakdown: breakdown,
+      reviews: rawList
+          .whereType()
+          .map((e) => ProductReview.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+}
+
+class EligibleReviewOrder {
+  final int orderId;
+  final DateTime? createdAt;
+
+  const EligibleReviewOrder({
+    required this.orderId,
+    this.createdAt,
+  });
+
+  factory EligibleReviewOrder.fromJson(Map<String, dynamic> json) {
+    return EligibleReviewOrder(
+      orderId: int.tryParse(json['order_id']?.toString() ?? '0') ?? 0,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+    );
+  }
+}
+
+class ExistingUserReview {
+  final int reviewId;
+  final int orderId;
+  final int rating;
+  final String comment;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  const ExistingUserReview({
+    required this.reviewId,
+    required this.orderId,
+    required this.rating,
+    required this.comment,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ExistingUserReview.fromJson(Map<String, dynamic> json) {
+    return ExistingUserReview(
+      reviewId: int.tryParse(json['review_id']?.toString() ?? '0') ?? 0,
+      orderId: int.tryParse(json['order_id']?.toString() ?? '0') ?? 0,
+      rating: int.tryParse(json['rating']?.toString() ?? '0') ?? 0,
+      comment: (json['comment'] ?? '').toString(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+    );
+  }
+}
+
+class ReviewEligibility {
+  final int productId;
+  final bool canReview;
+  final bool hasDeliveredOnlineOrder;
+  final List<EligibleReviewOrder> eligibleOrders;
+  final List<ExistingUserReview> existingReviews;
+
+  const ReviewEligibility({
+    required this.productId,
+    required this.canReview,
+    required this.hasDeliveredOnlineOrder,
+    required this.eligibleOrders,
+    required this.existingReviews,
+  });
+
+  factory ReviewEligibility.fromJson(Map<String, dynamic> json) {
+    final rawEligible = json['eligible_orders'] as List<dynamic>? ?? [];
+    final rawExisting = json['existing_reviews'] as List<dynamic>? ?? [];
+    return ReviewEligibility(
+      productId: int.tryParse(json['product_id']?.toString() ?? '0') ?? 0,
+      canReview: json['can_review'] == true,
+      hasDeliveredOnlineOrder: json['has_delivered_online_order'] == true,
+      eligibleOrders: rawEligible
+          .whereType()
+          .map((e) => EligibleReviewOrder.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      existingReviews: rawExisting
+          .whereType()
+          .map((e) => ExistingUserReview.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
 }

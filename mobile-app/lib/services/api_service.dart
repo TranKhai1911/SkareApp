@@ -1311,4 +1311,197 @@ class ApiService {
     }
   }
 
+
+  // ==================== ĐÁNH GIÁ SẢN PHẨM ====================
+
+  static JsonMap _safeDecodeJson(String body) {
+    if (body.trim().isEmpty) return <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return <String, dynamic>{};
+  }
+
+  static Future<JsonMap> getProductReviews(int productId) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/reviews/product/$productId'),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final data = _safeDecodeJson(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {
+          ...data,
+          'success': true,
+          'statusCode': 200,
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': data['message'] ?? 'Không thể tải các đánh giá sản phẩm !!!',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi tải đánh giá: $e',
+      };
+    }
+  }
+
+  static Future<JsonMap> getReviewEligibility(int productId) async {
+    try {
+      final token = await getToken();
+      if (token == null || token.isEmpty) {
+        return {
+          'success': false,
+          'statusCode': 401,
+          'message': 'Vui lòng đăng nhập để kiểm tra quyền đánh giá !!!',
+        };
+      }
+
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/reviews/product/$productId/eligibility'),
+            headers: await getAuthHeaders(),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final data = _safeDecodeJson(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {
+          ...data,
+          'success': true,
+          'statusCode': 200,
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': data['message'] ?? 'Không thể kiểm tra quyền đánh giá !!!',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi kiểm tra quyền đánh giá: $e',
+      };
+    }
+  }
+
+  static Future<JsonMap> createReview({
+    required int productId,
+    int? orderId,
+    required int rating,
+    required String comment,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/reviews'),
+            headers: await getAuthHeaders(),
+            body: jsonEncode({
+              'product_id': productId,
+              if (orderId != null) 'order_id': orderId,
+              'rating': rating,
+              'comment': comment.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final data = _safeDecodeJson(response.body);
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'statusCode': response.statusCode,
+          'message': data['message'] ?? 'Cảm ơn quý khách đã gửi đánh giá sản phẩm !!!',
+          'review': data['review'],
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': data['message'] ?? 'Không thể gửi đánh giá (${response.statusCode}) !!!',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi gửi đánh giá: $e',
+      };
+    }
+  }
+
+  static Future<JsonMap> updateReview({
+    required int reviewId,
+    required int rating,
+    required String comment,
+  }) async {
+    try {
+      final response = await http
+          .put(
+            Uri.parse('$baseUrl/reviews/$reviewId'),
+            headers: await getAuthHeaders(),
+            body: jsonEncode({
+              'rating': rating,
+              'comment': comment.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final data = _safeDecodeJson(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {
+          'success': true,
+          'statusCode': 200,
+          'message': data['message'] ?? 'Cập nhật đánh giá thành công !!!',
+          'review': data['review'],
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': data['message'] ?? 'Không thể cập nhật đánh giá (${response.statusCode}) !!!',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi cập nhật đánh giá: $e',
+      };
+    }
+  }
+
+  static Future<JsonMap> deleteReview(int reviewId) async {
+    try {
+      final response = await http
+          .delete(
+            Uri.parse('$baseUrl/reviews/$reviewId'),
+            headers: await getAuthHeaders(),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final data = _safeDecodeJson(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {
+          'success': true,
+          'statusCode': 200,
+          'message': data['message'] ?? 'Xóa đánh giá thành công !!! ',
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': data['message'] ?? 'Không thể xóa đánh giá (${response.statusCode}) !!!',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi xóa đánh giá: $e',
+      };
+    }
+  }
+
 }

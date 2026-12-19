@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../services/app_state.dart';
 import 'checkout_screen.dart';
 import 'product_detail_screen.dart';
+import '../widgets/product_review_section.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final OrderRecord order;
@@ -30,6 +31,114 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final AppState _state = AppState.instance;
   bool _isCancelling = false;
   bool _isConfirmingReceived = false;
+
+  final Set<int> _reviewedProductIds = {};
+  int? _checkingReviewProductId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReviewedStatuses(widget.order);
+  }
+
+  Future<void> _loadReviewedStatuses(OrderRecord order) async {
+    if (order.status != 'Thành công' || !order.isOnlineOrder) return;
+    final orderId = order.numericId;
+    if (orderId == null) return;
+
+    final productIds = order.safeItems
+        .map((e) => int.tryParse(e.product.id))
+        .whereType<int>()
+        .toSet();
+    if (productIds.isEmpty) return;
+
+    final nextReviewed = <int>{};
+    await Future.wait(
+      productIds.map((pid) async {
+        final res = await ApiService.getReviewEligibility(pid);
+        if (res['success'] == true) {
+          final elig = ReviewEligibility.fromJson(res);
+          if (elig.existingReviews.any((r) => r.orderId == orderId)) {
+            nextReviewed.add(pid);
+          }
+        }
+      }),
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _reviewedProductIds
+        ..clear()
+        ..addAll(nextReviewed);
+    });
+  }
+
+  Future<void> _openReviewSheetForItem(OrderRecord order, CartItem item) async {
+    final orderId = order.numericId;
+    final productId = int.tryParse(item.product.id);
+    if (orderId == null || productId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không xác định được mã đơn hàng hoặc sản phẩm.'),
+          backgroundColor: AppColors.dangerRed,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _checkingReviewProductId = productId);
+    final res = await ApiService.getReviewEligibility(productId);
+    if (!mounted) return;
+    setState(() => _checkingReviewProductId = null);
+
+    if (res['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res['message']?.toString() ?? 'Không thể kiểm tra quyền đánh giá.',
+          ),
+          backgroundColor: AppColors.dangerRed,
+        ),
+      );
+      return;
+    }
+
+    final eligibility = ReviewEligibility.fromJson(res);
+    final existing = eligibility.existingReviews
+        .cast<ExistingUserReview?>()
+        .firstWhere((r) => r?.orderId == orderId, orElse: () => null);
+    final canCreateForOrder =
+        eligibility.eligibleOrders.any((o) => o.orderId == orderId);
+
+    if (existing == null && !canCreateForOrder) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Chỉ đơn hàng đặt trực tuyến đã nhận hàng thành công mới có thể đánh giá.',
+          ),
+          backgroundColor: AppColors.dangerRed,
+        ),
+      );
+      return;
+    }
+
+    final message = await showProductReviewFormSheet(
+      context,
+      productId: productId,
+      productName: item.product.name,
+      fixedOrderId: orderId,
+      existingReview: existing,
+    );
+    if (!mounted || message == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.successGreen,
+      ),
+    );
+    await _loadReviewedStatuses(order);
+  }
 
   final List<String> _cancelReasons = const [
     'Muốn thay đổi địa chỉ giao hàng',
@@ -249,6 +358,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           backgroundColor: ok ? AppColors.successGreen : AppColors.dangerRed,
         ),
       );
+      if (ok) {
+        final refreshed = _state.orders.firstWhere(
+          (o) => o.id == order.id,
+          orElse: () => order,
+        );
+        await _loadReviewedStatuses(refreshed);
+      }
     } finally {
       if (mounted) {
         setState(() => _isConfirmingReceived = false);
@@ -779,6 +895,82 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                                   ),
                                                 ],
                                               ),
+                                              if (order.status == 'Thành công' &&
+                                                  order.isOnlineOrder) ...[
+                                                const SizedBox(height: 6),
+                                                Align(
+                                                  alignment: Alignment.centerRight,
+                                                  child: Builder(
+                                                    builder: (_) {
+                                                      final pid =
+                                                          int.tryParse(item.product.id);
+                                                      final isReviewed = pid != null &&
+                                                          _reviewedProductIds
+                                                              .contains(pid);
+                                                      final isChecking = pid != null &&
+                                                          _checkingReviewProductId == pid;
+                                                      return OutlinedButton.icon(
+                                                        onPressed: isChecking
+                                                            ? null
+                                                            : () =>
+                                                                _openReviewSheetForItem(
+                                                                  order,
+                                                                  item,
+                                                                ),
+                                                        icon: isChecking
+                                                            ? const SizedBox(
+                                                                width: 12,
+                                                                height: 12,
+                                                                child:
+                                                                    CircularProgressIndicator(
+                                                                  strokeWidth: 1.8,
+                                                                  color: AppColors
+                                                                      .primaryTeal,
+                                                                ),
+                                                              )
+                                                            : Icon(
+                                                                isReviewed
+                                                                    ? Icons
+                                                                        .edit_outlined
+                                                                    : Icons
+                                                                        .star_outline_rounded,
+                                                                size: 14,
+                                                              ),
+                                                        label: Text(
+                                                          isReviewed
+                                                              ? 'Sửa đánh giá'
+                                                              : 'Đánh giá',
+                                                          style: const TextStyle(
+                                                            fontSize: 11.5,
+                                                            fontWeight: FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                        style: OutlinedButton.styleFrom(
+                                                          foregroundColor:
+                                                              AppColors.primaryTeal,
+                                                          side: const BorderSide(
+                                                            color: AppColors.primaryTeal,
+                                                          ),
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                            horizontal: 10,
+                                                            vertical: 4,
+                                                          ),
+                                                          minimumSize: Size.zero,
+                                                          tapTargetSize:
+                                                              MaterialTapTargetSize
+                                                                  .shrinkWrap,
+                                                          shape: RoundedRectangleBorder(
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                    6),
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              ],
                                             ],
                                           ),
                                         ),

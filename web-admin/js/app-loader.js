@@ -10,7 +10,7 @@
   // Local tự động chống cache mỗi lần F5; hosting dùng ASSET_VERSION cố định để tải nhanh
   // const DEV_MODE = isLocal;
   const DEV_MODE = false;
-  const ASSET_VERSION = '2026.12.19.3';
+  const ASSET_VERSION = '2026.12.19.5';
 
   const v = DEV_MODE ? Date.now() : ASSET_VERSION;
   const basePath = window.location.pathname.includes('/pages/') ? '..' : '.';
@@ -41,6 +41,7 @@
     `${basePath}/js/admin-products.js?v=${v}`,
     `${basePath}/js/admin-pos.js?v=${v}`,
     `${basePath}/js/admin-orders.js?v=${v}`,
+    `${basePath}/js/admin-vouchers.js?v=${v}`,
     `${basePath}/js/admin-statistics.js?v=${v}`,
     `${basePath}/js/admin-ai-history.js?v=${v}`,
     `${basePath}/js/admin-customers.js?v=${v}`,
