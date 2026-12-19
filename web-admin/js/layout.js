@@ -22,14 +22,29 @@ async function initSharedLayout() {
     loadLayoutPart('layout-sidebar', `${basePath}/layout/sidebar.html`),
     loadLayoutPart('layout-footer', `${basePath}/layout/footer.html`)
   ]);
+  
+    async function updateSidebarOrderCount() {
+      const badge = document.getElementById('sidebar-order-count');
+      if (!badge || !window.SkareAPI || !window.SkareAPI.getToken()) return;
+    
+      try {
+        const data = await window.SkareAPI.request('/orders');
+        badge.textContent = Array.isArray(data) ? data.length : 0;
+      } catch (err) {
+        // Giữ nguyên số hiện tại nếu mất kết nối tạm thời
+      }
+    }
+    
+    window.updateSidebarOrderCount = updateSidebarOrderCount;
+    
+    resolveLayoutRoutes(document, basePath);
+    highlightActiveSidebar(currentPage);
+    updateSidebarOrderCount();
+    bindSidebarDrawer();
+    bindSmoothNavigation();
 
-  resolveLayoutRoutes(document, basePath);
-  highlightActiveSidebar(currentPage);
-  bindSidebarDrawer();
-  bindSmoothNavigation();
-
-  document.dispatchEvent(new CustomEvent('skare:layout-ready'));
-  document.dispatchEvent(new CustomEvent('skare:page-loaded'));
+    document.dispatchEvent(new CustomEvent('skare:layout-ready'));
+    document.dispatchEvent(new CustomEvent('skare:page-loaded'));
 }
 
 async function loadLayoutPart(targetId, url) {

@@ -1,405 +1,806 @@
 <!DOCTYPE html>
 <html lang="vi">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Danh Mục &amp; Sản Phẩm - SKARE ADMIN</title>
+        <script src="../js/app-loader.js"></script>
+    </head>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Danh Mục &amp; Sản Phẩm - SKARE ADMIN</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="../css/base.css?v=8">
-  <link rel="stylesheet" href="../css/layout.css?v=8">
-  <link rel="stylesheet" href="../css/components.css?v=8">
-</head>
+    <body data-page="products">
+        <div class="app-shell">
+            <div id="layout-header"></div>
 
-<body data-page="products">
-  <div class="app-shell">
-    <div id="layout-header"></div>
+            <div class="app-body">
+                <div id="layout-sidebar"></div>
 
-    <div class="app-body">
-      <div id="layout-sidebar"></div>
+                <div class="app-content-area">
+                    <main class="admin-container">
+                        <div class="admin-header-row">
+                            <div class="admin-header-left">
+                                <div class="admin-tag">
+                                    <i class="fa-solid fa-pump-soap"></i> KHO HÀNG &amp; DANH MỤC
+                                </div>
+                                <h1>Quản Lý Danh Mục, Thương Hiệu &amp; Sản Phẩm</h1>
+                            </div>
+                        </div>
 
-      <div class="app-content-area">
-        <main class="admin-container">
+                        <!-- DANH MỤC & THƯƠNG HIỆU MỸ PHẨM -->
+                        <div class="row g-3 mb-0">
+                            <div class="col-12 col-lg-6">
+                                <div class="admin-card h-100">
+                                    <div class="admin-card-header">
+                                        <h2>Danh Mục Mỹ Phẩm (Categories)</h2>
+                                        <button
+                                            type="button"
+                                            class="btn-sm-sk btn-approve"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalAddCategory"
+                                        >
+                                            + Thêm Danh Mục
+                                        </button>
+                                    </div>
+                                    <div id="category-pills-list" class="category-pills-wrap"></div>
+                                </div>
+                            </div>
 
-          <div class="admin-header-row">
-            <div class="admin-header-left">
-              <div class="admin-tag">
-                <i class="fa-solid fa-pump-soap"></i> KHO HÀNG &amp; DANH MỤC
-              </div>
-              <h1>Quản Lý Danh Mục &amp; Sản Phẩm</h1>
-            </div>
-          </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="admin-card h-100">
+                                    <div class="admin-card-header">
+                                        <h2>Thương Hiệu Mỹ Phẩm (Brands)</h2>
+                                        <button
+                                            type="button"
+                                            class="btn-sm-sk btn-approve"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalAddBrand"
+                                        >
+                                            + Thêm Thương Hiệu
+                                        </button>
+                                    </div>
+                                    <div id="brand-pills-list" class="category-pills-wrap"></div>
+                                </div>
+                            </div>
+                        </div>
 
-          <!-- DANH MỤC MỸ PHẨM -->
-          <div class="admin-card">
-            <div class="admin-card-header">
-              <h2>Danh Mục Mỹ Phẩm (Categories)</h2>
-              <button type="button" class="btn-sm-sk btn-approve" data-bs-toggle="modal" data-bs-target="#modalAddCategory">
-                + Thêm Danh Mục
-              </button>
-            </div>
-            <div id="category-pills-list" class="category-pills-wrap"></div>
-          </div>
+                        <!-- KHO MỸ PHẨM -->
+                        <div class="admin-card mt-3">
+                            <div class="admin-card-header">
+                                <h2>Kho Mỹ Phẩm &amp; Thuộc Tính Phân Loại Da Liễu</h2>
+                                <div
+                                    class="d-flex align-items-center gap-2 flex-wrap admin-card-tools"
+                                >
+                                    <input
+                                        type="text"
+                                        id="product-search-input"
+                                        class="admin-search-input"
+                                        placeholder="Tìm kiếm mỹ phẩm, hãng..."
+                                    />
+                                    <button
+                                        type="button"
+                                        class="btn-sm-sk btn-approve"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalAddProduct"
+                                    >
+                                        + Thêm Sản Phẩm Mới
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="sk-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã SP</th>
+                                            <th>Sản Phẩm</th>
+                                            <th>Thương Hiệu</th>
+                                            <th>Giá Bán</th>
+                                            <th>Loại Da</th>
+                                            <th>Tồn / Đã Bán</th>
+                                            <th>Trạng Thái</th>
+                                            <th>Thao Tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="products-table-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </main>
 
-          <!-- KHO MỸ PHẨM -->
-          <div class="admin-card">
-            <div class="admin-card-header">
-              <h2>Kho Mỹ Phẩm &amp; Thuộc Tính Phân Loại Da Liễu</h2>
-              <div class="d-flex align-items-center gap-2 flex-wrap admin-card-tools">
-                <input type="text" id="product-search-input" class="admin-search-input" placeholder="Tìm kiếm mỹ phẩm, hãng...">
-                <button type="button" class="btn-sm-sk btn-approve" data-bs-toggle="modal" data-bs-target="#modalAddProduct">
-                  + Thêm Sản Phẩm Mới
-                </button>
-              </div>
+                    <div id="layout-footer"></div>
+                </div>
             </div>
-            <div class="table-responsive">
-              <table class="sk-table">
-                <thead>
-                  <tr>
-                    <th>Mã SP</th>
-                    <th>Sản Phẩm</th>
-                    <th>Thương Hiệu</th>
-                    <th>Giá Bán</th>
-                    <th>Loại Da</th>
-                    <th>Tồn / Đã Bán</th>
-                    <th>Trạng Thái</th>
-                    <th>Thao Tác</th>
-                  </tr>
-                </thead>
-                <tbody id="products-table-body"></tbody>
-              </table>
-            </div>
-          </div>
-
-        </main>
-
-        <div id="layout-footer"></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="page-modals">
-    <!-- MODAL THÊM SẢN PHẨM MỚI -->
-    <div class="modal fade" id="modalAddProduct" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
-        <div class="modal-content sk-modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Thêm Mỹ Phẩm Mới Vào Kho Hàng</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-          </div>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label sk-form-label">Tên Sản Phẩm *</label>
-              <input type="text" id="add-product-name" class="form-control" placeholder="Ví dụ: CeraVe Hydrating Cleanser">
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Thương Hiệu *</label>
-                <input type="text" id="add-product-brand" class="form-control" placeholder="Ví dụ: CeraVe, Simple, Cetaphil...">
-              </div>
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Danh Mục</label>
-                <select id="add-product-category" class="form-select">
-                  <option value="">-- Chọn danh mục --</option>
-                </select>
-              </div>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-4">
-                <label class="form-label sk-form-label">Giá Bán (VNĐ) *</label>
-                <input type="number" id="add-product-price" class="form-control" placeholder="320000">
-              </div>
-              <div class="col-12 col-sm-4">
-                <label class="form-label sk-form-label">Giá Niêm Yết Gốc</label>
-                <input type="number" id="add-product-original-price" class="form-control" placeholder="370000">
-              </div>
-              <div class="col-12 col-sm-4">
-                <label class="form-label sk-form-label">Tồn Kho</label>
-                <input type="number" id="add-product-stock" class="form-control" value="50">
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label sk-form-label">Hình Ảnh Sản Phẩm</label>
-              <div class="image-upload-wrapper">
-                <label for="p-image-file" class="image-upload-box">
-                  <div class="image-upload-preview">
-                    <i class="fa-regular fa-image"></i>
-                  </div>
-                  <div>
-                    <div class="image-upload-title">Chọn ảnh sản phẩm từ máy tính</div>
-                    <div class="image-upload-hint">Hỗ trợ PNG, JPG, WEBP (hoặc dán link ảnh bên dưới)</div>
-                  </div>
-                </label>
-                <input type="file" id="p-image-file" accept="image/*" class="d-none">
-                <input type="url" id="add-product-image-url" class="form-control" placeholder="Hoặc dán URL ảnh sản phẩm (https://...)">
-              </div>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Thuộc Tính Loại Da *</label>
-                <select id="add-product-skin-type" class="form-select">
-                  <option value="Oily">Da Dầu (Oily)</option>
-                  <option value="Dry">Da Khô (Dry)</option>
-                  <option value="Normal">Da Thường (Normal)</option>
-                  <option value="All" selected>Mọi Loại Da (All)</option>
-                </select>
-              </div>
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Mức Độ Mụn Mục Tiêu</label>
-                <select id="add-product-acne-level" class="form-select">
-                  <option value="Level_0" selected>Level 0 (Không mụn)</option>
-                  <option value="Level_1">Level 1 (Mụn nhẹ)</option>
-                  <option value="Level_2">Level 2 (Mụn viêm)</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label class="form-label sk-form-label">Mô Tả &amp; Thành Phần Hoạt Chất</label>
-              <textarea id="add-product-description" class="form-control" rows="2" placeholder="Ví dụ: Chứa Niacinamide, Ceramides giúp làm sạch dịu nhẹ và phục hồi hàng rào bảo vệ da..."></textarea>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-sm-sk btn-cancel" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" id="btn-save-product" class="btn-sm-sk btn-approve">Lưu Sản Phẩm</button>
-          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- MODAL THÊM DANH MỤC MỚI -->
-    <div class="modal fade" id="modalAddCategory" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
-        <div class="modal-content sk-modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Thêm Danh Mục Mỹ Phẩm Mới</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-          </div>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label sk-form-label">Tên Danh Mục *</label>
-              <input type="text" id="add-category-name" class="form-control" placeholder="Ví dụ: Kem Chống Nắng">
+        <div id="page-modals">
+            <!-- MODAL THÊM SẢN PHẨM MỚI -->
+            <div class="modal fade" id="modalAddProduct" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 600px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Thêm Mỹ Phẩm Mới Vào Kho Hàng</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label sk-form-label">Tên Sản Phẩm *</label>
+                                <input
+                                    type="text"
+                                    id="add-product-name"
+                                    class="form-control"
+                                    placeholder="Ví dụ: CeraVe Hydrating Cleanser"
+                                />
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label">Thương Hiệu</label>
+                                    <select id="add-product-brand" class="form-select">
+                                        <option value="">-- Chọn thương hiệu --</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label">Danh Mục</label>
+                                    <select id="add-product-category" class="form-select">
+                                        <option value="">-- Chọn danh mục --</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label sk-form-label">Giá Bán (VNĐ) *</label>
+                                    <input
+                                        type="number"
+                                        id="add-product-price"
+                                        class="form-control"
+                                        placeholder="320000"
+                                    />
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label sk-form-label">Giá Niêm Yết Gốc</label>
+                                    <input
+                                        type="number"
+                                        id="add-product-original-price"
+                                        class="form-control"
+                                        placeholder="370000"
+                                    />
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label sk-form-label">Tồn Kho</label>
+                                    <input
+                                        type="number"
+                                        id="add-product-stock"
+                                        class="form-control"
+                                        value="50"
+                                    />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label sk-form-label">Hình Ảnh Sản Phẩm</label>
+                                <div class="image-upload-wrapper">
+                                    <label for="p-image-file" class="image-upload-box">
+                                        <div class="image-upload-preview">
+                                            <i class="fa-regular fa-image"></i>
+                                        </div>
+                                        <div>
+                                            <div class="image-upload-title">
+                                                Chọn ảnh sản phẩm từ máy tính
+                                            </div>
+                                            <div class="image-upload-hint">
+                                                Hỗ trợ PNG, JPG, WEBP (hoặc dán link ảnh bên dưới)
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <input
+                                        type="file"
+                                        id="p-image-file"
+                                        accept="image/*"
+                                        class="d-none"
+                                    />
+                                    <input
+                                        type="url"
+                                        id="add-product-image-url"
+                                        class="form-control"
+                                        placeholder="Hoặc dán URL ảnh sản phẩm (https://...)"
+                                    />
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label"
+                                        >Thuộc Tính Loại Da *</label
+                                    >
+                                    <select id="add-product-skin-type" class="form-select">
+                                        <option value="Oily">Da Dầu (Oily)</option>
+                                        <option value="Dry">Da Khô (Dry)</option>
+                                        <option value="Normal">Da Thường (Normal)</option>
+                                        <option value="All" selected>Mọi Loại Da (All)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label"
+                                        >Mức Độ Mụn Mục Tiêu</label
+                                    >
+                                    <select id="add-product-acne-level" class="form-select">
+                                        <option value="Level_0" selected>
+                                            Level 0 (Không mụn)
+                                        </option>
+                                        <option value="Level_1">Level 1 (Mụn nhẹ)</option>
+                                        <option value="Level_2">Level 2 (Mụn viêm)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label sk-form-label"
+                                    >Mô Tả &amp; Thành Phần Hoạt Chất</label
+                                >
+                                <textarea
+                                    id="add-product-description"
+                                    class="form-control"
+                                    rows="2"
+                                    placeholder="Ví dụ: Chứa Niacinamide, Ceramides giúp làm sạch dịu nhẹ và phục hồi hàng rào bảo vệ da..."
+                                ></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-cancel"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-save-product"
+                                class="btn-sm-sk btn-approve"
+                            >
+                                Lưu Sản Phẩm
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-sm-sk btn-cancel" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" id="btn-save-category" class="btn-sm-sk btn-approve">Lưu Danh Mục</button>
-          </div>
+
+            <!-- MODAL THÊM DANH MỤC MỚI -->
+            <div class="modal fade" id="modalAddCategory" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 520px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Thêm Danh Mục Mỹ Phẩm Mới</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label sk-form-label">Tên Danh Mục *</label>
+                                <input
+                                    type="text"
+                                    id="add-category-name"
+                                    class="form-control"
+                                    placeholder="Ví dụ: Kem Chống Nắng"
+                                />
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-cancel"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-save-category"
+                                class="btn-sm-sk btn-approve"
+                            >
+                                Lưu Danh Mục
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL THÊM THƯƠNG HIỆU MỚI -->
+            <div class="modal fade" id="modalAddBrand" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 520px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Thêm Thương Hiệu Mỹ Phẩm Mới</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label sk-form-label">Tên Thương Hiệu *</label>
+                                <input
+                                    type="text"
+                                    id="add-brand-name"
+                                    class="form-control"
+                                    placeholder="Ví dụ: CeraVe, La Roche-Posay, Simple..."
+                                />
+                            </div>
+                            <div>
+                                <label class="form-label sk-form-label"
+                                    >Logo Thương Hiệu (Tùy chọn)</label
+                                >
+                                <div class="image-upload-wrapper">
+                                    <label for="b-image-file" class="image-upload-box">
+                                        <div class="image-upload-preview">
+                                            <i class="fa-regular fa-image"></i>
+                                        </div>
+                                        <div>
+                                            <div class="image-upload-title">
+                                                Chọn logo thương hiệu từ máy tính
+                                            </div>
+                                            <div class="image-upload-hint">
+                                                Hỗ trợ PNG, JPG, WEBP (hoặc dán link ảnh bên dưới)
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <input
+                                        type="file"
+                                        id="b-image-file"
+                                        accept="image/*"
+                                        class="d-none"
+                                    />
+                                    <input
+                                        type="url"
+                                        id="add-brand-logo-url"
+                                        class="form-control"
+                                        placeholder="Hoặc dán URL logo (https://...)"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-cancel"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button type="button" id="btn-save-brand" class="btn-sm-sk btn-approve">
+                                Lưu Thương Hiệu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL XEM CHI TIẾT SẢN PHẨM -->
+            <div class="modal fade" id="modalProductDetail" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 580px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Chi Tiết Sản Phẩm</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="detail-hero-box">
+                                <img
+                                    id="detail-product-img"
+                                    class="detail-hero-thumb"
+                                    src=""
+                                    alt="Sản phẩm"
+                                />
+                                <div>
+                                    <span
+                                        id="detail-product-status"
+                                        class="sk-badge sk-badge-success mb-1"
+                                        >Đang bán</span
+                                    >
+                                    <h6
+                                        id="detail-product-name"
+                                        class="fw-bold mb-1 text-dark"
+                                    ></h6>
+                                    <div
+                                        id="detail-product-meta"
+                                        class="text-secondary"
+                                        style="font-size: 12px"
+                                    ></div>
+                                </div>
+                            </div>
+
+                            <div class="detail-info-grid">
+                                <div class="detail-info-item">
+                                    <div class="detail-info-label">Thương Hiệu</div>
+                                    <div id="detail-product-brand" class="detail-info-value"></div>
+                                </div>
+                                <div class="detail-info-item">
+                                    <div class="detail-info-label">Danh Mục</div>
+                                    <div
+                                        id="detail-product-category"
+                                        class="detail-info-value"
+                                    ></div>
+                                </div>
+                                <div class="detail-info-item">
+                                    <div class="detail-info-label">Giá Bán / Giá Niêm Yết</div>
+                                    <div
+                                        id="detail-product-price"
+                                        class="detail-info-value"
+                                        style="color: #0e7490"
+                                    ></div>
+                                </div>
+                                <div class="detail-info-item">
+                                    <div class="detail-info-label">Tồn Kho / Đã Bán</div>
+                                    <div id="detail-product-stock" class="detail-info-value"></div>
+                                </div>
+                                <div class="detail-info-item" style="grid-column: span 2">
+                                    <div class="detail-info-label">
+                                        Phù Hợp Loại Da &amp; Mức Mụn
+                                    </div>
+                                    <div id="detail-product-skin" class="detail-info-value"></div>
+                                </div>
+                            </div>
+
+                            <div class="detail-info-item mt-3">
+                                <div class="detail-info-label">
+                                    Mô Tả &amp; Thành Phần Hoạt Chất
+                                </div>
+                                <div
+                                    id="detail-product-description"
+                                    class="detail-info-value"
+                                    style="font-weight: 500"
+                                ></div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-soft-edit"
+                                data-bs-dismiss="modal"
+                            >
+                                Đóng
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-detail-to-edit"
+                                class="btn-sm-sk btn-approve"
+                            >
+                                <i class="fa-solid fa-pen"></i> Chỉnh Sửa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL CHỈNH SỬA SẢN PHẨM -->
+            <div class="modal fade" id="modalEditProduct" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 600px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Chỉnh Sửa Thông Tin Sản Phẩm</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label sk-form-label">Tên Sản Phẩm *</label>
+                                <input type="text" id="edit-product-name" class="form-control" />
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label">Thương Hiệu</label>
+                                    <select id="edit-product-brand" class="form-select">
+                                        <option value="">-- Chọn thương hiệu --</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label">Danh Mục</label>
+                                    <select id="edit-product-category" class="form-select">
+                                        <option value="">-- Chọn danh mục --</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label sk-form-label">Giá Bán (VNĐ) *</label>
+                                    <input
+                                        type="number"
+                                        id="edit-product-price"
+                                        class="form-control"
+                                    />
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label sk-form-label">Giá Niêm Yết Gốc</label>
+                                    <input
+                                        type="number"
+                                        id="edit-product-original-price"
+                                        class="form-control"
+                                    />
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label sk-form-label">Tồn Kho</label>
+                                    <input
+                                        type="number"
+                                        id="edit-product-stock"
+                                        class="form-control"
+                                    />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label sk-form-label">Hình Ảnh Sản Phẩm</label>
+                                <div class="image-upload-wrapper">
+                                    <label
+                                        for="p-edit-image-file"
+                                        class="image-upload-box mb-2"
+                                        style="padding: 8px 10px"
+                                    >
+                                        <div
+                                            class="image-upload-preview"
+                                            style="width: 36px; height: 36px"
+                                        >
+                                            <i class="fa-regular fa-image"></i>
+                                        </div>
+                                        <div>
+                                            <div class="image-upload-title" style="font-size: 12px">
+                                                Chọn ảnh mới từ máy
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <input
+                                        type="file"
+                                        id="p-edit-image-file"
+                                        accept="image/*"
+                                        class="d-none"
+                                    />
+                                    <input
+                                        type="url"
+                                        id="edit-product-image-url"
+                                        class="form-control"
+                                        placeholder="https://..."
+                                    />
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label"
+                                        >Thuộc Tính Loại Da *</label
+                                    >
+                                    <select id="edit-product-skin-type" class="form-select">
+                                        <option value="Oily">Da Dầu (Oily)</option>
+                                        <option value="Dry">Da Khô (Dry)</option>
+                                        <option value="Normal">Da Thường (Normal)</option>
+                                        <option value="All">Mọi Loại Da (All)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label sk-form-label"
+                                        >Mức Độ Mụn Mục Tiêu</label
+                                    >
+                                    <select id="edit-product-acne-level" class="form-select">
+                                        <option value="Level_0">Level 0 (Không mụn)</option>
+                                        <option value="Level_1">Level 1 (Mụn nhẹ)</option>
+                                        <option value="Level_2">Level 2 (Mụn viêm)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label sk-form-label"
+                                    >Mô Tả &amp; Thành Phần Hoạt Chất</label
+                                >
+                                <textarea
+                                    id="edit-product-description"
+                                    class="form-control"
+                                    rows="2"
+                                ></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-cancel"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-update-product"
+                                class="btn-sm-sk btn-approve"
+                            >
+                                Lưu Thay Đổi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL XÁC NHẬN XÓA SẢN PHẨM -->
+            <div class="modal fade" id="modalDeleteProduct" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 440px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Xác Nhận Xóa Sản Phẩm</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="d-flex align-items-start gap-3">
+                                <div
+                                    class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style="
+                                        width: 42px;
+                                        height: 42px;
+                                        background: rgba(220, 38, 38, 0.14);
+                                        color: #dc2626;
+                                        font-size: 18px;
+                                    "
+                                >
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </div>
+                                <div>
+                                    <p id="delete-product-name" class="fw-bold mb-1 text-dark">
+                                        Bạn muốn xóa sản phẩm này?
+                                    </p>
+                                    <p class="mb-0 text-secondary" style="font-size: 13px">
+                                        Sản phẩm sẽ không còn hiển thị trong danh sách bán hàng của
+                                        hệ thống.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-soft-edit"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-confirm-delete-product"
+                                class="btn-sm-sk btn-cancel"
+                            >
+                                <i class="fa-regular fa-trash-can"></i> Xóa Sản Phẩm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL XÁC NHẬN XÓA DANH MỤC -->
+            <div class="modal fade" id="modalDeleteCategory" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 440px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Xác Nhận Xóa Danh Mục</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="d-flex align-items-start gap-3">
+                                <div
+                                    class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style="
+                                        width: 42px;
+                                        height: 42px;
+                                        background: rgba(220, 38, 38, 0.14);
+                                        color: #dc2626;
+                                        font-size: 18px;
+                                    "
+                                >
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </div>
+                                <div>
+                                    <p id="delete-category-name" class="fw-bold mb-1 text-dark">
+                                        Bạn muốn xóa danh mục này?
+                                    </p>
+                                    <p class="mb-0 text-secondary" style="font-size: 13px">
+                                        Các sản phẩm thuộc danh mục này sẽ được chuyển về trạng thái
+                                        chưa phân loại.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-soft-edit"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-confirm-delete-category"
+                                class="btn-sm-sk btn-cancel"
+                            >
+                                <i class="fa-regular fa-trash-can"></i> Xóa Danh Mục
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL XÁC NHẬN XÓA THƯƠNG HIỆU -->
+            <div class="modal fade" id="modalDeleteBrand" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" style="max-width: 440px">
+                    <div class="modal-content sk-modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Xác Nhận Xóa Thương Hiệu</h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Đóng"
+                            ></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="d-flex align-items-start gap-3">
+                                <div
+                                    class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style="
+                                        width: 42px;
+                                        height: 42px;
+                                        background: rgba(220, 38, 38, 0.14);
+                                        color: #dc2626;
+                                        font-size: 18px;
+                                    "
+                                >
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </div>
+                                <div>
+                                    <p id="delete-brand-name" class="fw-bold mb-1 text-dark">
+                                        Bạn muốn xóa thương hiệu này?
+                                    </p>
+                                    <p class="mb-0 text-secondary" style="font-size: 13px">
+                                        Các sản phẩm thuộc thương hiệu này sẽ được chuyển về trạng
+                                        thái chưa gắn thương hiệu.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn-sm-sk btn-soft-edit"
+                                data-bs-dismiss="modal"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-confirm-delete-brand"
+                                class="btn-sm-sk btn-cancel"
+                            >
+                                <i class="fa-regular fa-trash-can"></i> Xóa Thương Hiệu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
-
-    <!-- MODAL XEM CHI TIẾT SẢN PHẨM -->
-    <div class="modal fade" id="modalProductDetail" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" style="max-width: 580px;">
-        <div class="modal-content sk-modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Chi Tiết Sản Phẩm</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-          </div>
-          <div class="modal-body">
-            <div class="detail-hero-box">
-              <img id="detail-product-img" class="detail-hero-thumb" src="" alt="Sản phẩm">
-              <div>
-                <span id="detail-product-status" class="sk-badge sk-badge-success mb-1">Đang bán</span>
-                <h6 id="detail-product-name" class="fw-bold mb-1 text-dark"></h6>
-                <div id="detail-product-meta" class="text-secondary" style="font-size: 12px;"></div>
-              </div>
-            </div>
-
-            <div class="detail-info-grid">
-              <div class="detail-info-item">
-                <div class="detail-info-label">Thương Hiệu</div>
-                <div id="detail-product-brand" class="detail-info-value"></div>
-              </div>
-              <div class="detail-info-item">
-                <div class="detail-info-label">Danh Mục</div>
-                <div id="detail-product-category" class="detail-info-value"></div>
-              </div>
-              <div class="detail-info-item">
-                <div class="detail-info-label">Giá Bán / Giá Niêm Yết</div>
-                <div id="detail-product-price" class="detail-info-value" style="color: #0e7490;"></div>
-              </div>
-              <div class="detail-info-item">
-                <div class="detail-info-label">Tồn Kho / Đã Bán</div>
-                <div id="detail-product-stock" class="detail-info-value"></div>
-              </div>
-              <div class="detail-info-item" style="grid-column: span 2;">
-                <div class="detail-info-label">Phù Hợp Loại Da &amp; Mức Mụn</div>
-                <div id="detail-product-skin" class="detail-info-value"></div>
-              </div>
-            </div>
-
-            <div class="detail-info-item mt-3">
-              <div class="detail-info-label">Mô Tả &amp; Thành Phần Hoạt Chất</div>
-              <div id="detail-product-description" class="detail-info-value" style="font-weight: 500;"></div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-sm-sk btn-soft-edit" data-bs-dismiss="modal">Đóng</button>
-            <button type="button" id="btn-detail-to-edit" class="btn-sm-sk btn-approve">
-              <i class="fa-solid fa-pen"></i> Chỉnh Sửa
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL CHỈNH SỬA SẢN PHẨM -->
-    <div class="modal fade" id="modalEditProduct" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
-        <div class="modal-content sk-modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Chỉnh Sửa Thông Tin Sản Phẩm</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-          </div>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label sk-form-label">Tên Sản Phẩm *</label>
-              <input type="text" id="edit-product-name" class="form-control">
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Thương Hiệu *</label>
-                <input type="text" id="edit-product-brand" class="form-control">
-              </div>
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Danh Mục</label>
-                <select id="edit-product-category" class="form-select">
-                  <option value="">-- Chọn danh mục --</option>
-                </select>
-              </div>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-4">
-                <label class="form-label sk-form-label">Giá Bán (VNĐ) *</label>
-                <input type="number" id="edit-product-price" class="form-control">
-              </div>
-              <div class="col-12 col-sm-4">
-                <label class="form-label sk-form-label">Giá Niêm Yết Gốc</label>
-                <input type="number" id="edit-product-original-price" class="form-control">
-              </div>
-              <div class="col-12 col-sm-4">
-                <label class="form-label sk-form-label">Tồn Kho</label>
-                <input type="number" id="edit-product-stock" class="form-control">
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label sk-form-label">Hình Ảnh Sản Phẩm</label>
-              <div class="image-upload-wrapper">
-                <label for="p-edit-image-file" class="image-upload-box mb-2" style="padding: 8px 10px;">
-                  <div class="image-upload-preview" style="width: 36px; height: 36px;">
-                    <i class="fa-regular fa-image"></i>
-                  </div>
-                  <div>
-                    <div class="image-upload-title" style="font-size: 12px;">Chọn ảnh mới từ máy</div>
-                  </div>
-                </label>
-                <input type="file" id="p-edit-image-file" accept="image/*" class="d-none">
-                <input type="url" id="edit-product-image-url" class="form-control" placeholder="https://...">
-              </div>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Thuộc Tính Loại Da *</label>
-                <select id="edit-product-skin-type" class="form-select">
-                  <option value="Oily">Da Dầu (Oily)</option>
-                  <option value="Dry">Da Khô (Dry)</option>
-                  <option value="Normal">Da Thường (Normal)</option>
-                  <option value="All">Mọi Loại Da (All)</option>
-                </select>
-              </div>
-              <div class="col-12 col-sm-6">
-                <label class="form-label sk-form-label">Mức Độ Mụn Mục Tiêu</label>
-                <select id="edit-product-acne-level" class="form-select">
-                  <option value="Level_0">Level 0 (Không mụn)</option>
-                  <option value="Level_1">Level 1 (Mụn nhẹ)</option>
-                  <option value="Level_2">Level 2 (Mụn viêm)</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label class="form-label sk-form-label">Mô Tả &amp; Thành Phần Hoạt Chất</label>
-              <textarea id="edit-product-description" class="form-control" rows="2"></textarea>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-sm-sk btn-cancel" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" id="btn-update-product" class="btn-sm-sk btn-approve">Lưu Thay Đổi</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL XÁC NHẬN XÓA SẢN PHẨM -->
-    <div class="modal fade" id="modalDeleteProduct" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content sk-modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Xác Nhận Xóa Sản Phẩm</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-          </div>
-          <div class="modal-body">
-            <div class="d-flex align-items-start gap-3">
-              <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                style="width: 42px; height: 42px; background: rgba(220, 38, 38, 0.14); color: #dc2626; font-size: 18px;">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-              </div>
-              <div>
-                <p id="delete-product-name" class="fw-bold mb-1 text-dark">Bạn muốn xóa sản phẩm này?</p>
-                <p class="mb-0 text-secondary" style="font-size: 13px;">Sản phẩm sẽ không còn hiển thị trong danh sách bán hàng của hệ thống.</p>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-sm-sk btn-soft-edit" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" id="btn-confirm-delete-product" class="btn-sm-sk btn-cancel">
-              <i class="fa-regular fa-trash-can"></i> Xóa Sản Phẩm
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL XÁC NHẬN XÓA DANH MỤC -->
-    <div class="modal fade" id="modalDeleteCategory" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content sk-modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Xác Nhận Xóa Danh Mục</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-          </div>
-          <div class="modal-body">
-            <div class="d-flex align-items-start gap-3">
-              <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                style="width: 42px; height: 42px; background: rgba(220, 38, 38, 0.14); color: #dc2626; font-size: 18px;">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-              </div>
-              <div>
-                <p id="delete-category-name" class="fw-bold mb-1 text-dark">Bạn muốn xóa danh mục này?</p>
-                <p class="mb-0 text-secondary" style="font-size: 13px;">Các sản phẩm thuộc danh mục này sẽ được chuyển về trạng thái chưa phân loại.</p>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-sm-sk btn-soft-edit" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" id="btn-confirm-delete-category" class="btn-sm-sk btn-cancel">
-              <i class="fa-regular fa-trash-can"></i> Xóa Danh Mục
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../js/api.js?v=1"></script>
-  <script src="../js/admin-auth.js?v=1"></script>
-  <script src="../js/admin-products.js?v=2"></script>
-  <script src="../js/admin-pos.js?v=1"></script>
-  <script src="../js/admin-orders.js?v=1"></script>
-  <script src="../js/layout.js?v=5"></script>
-  <script src="../js/ui.js?v=5"></script>
-</body>
-
+    </body>
 </html>

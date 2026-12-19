@@ -1,9 +1,9 @@
 /**
  * SKARE ADMIN API CLIENT
- * Kết nối tới backend-api (Node.js + Express) tại http://localhost:1911/api
+ * Kết nối tới backend-api (Node.js + Express) tại https://skareapp.noxgrade.com/api
  */
 (function (window) {
-  const ORIGIN_URL = 'http://localhost:1911';
+  const ORIGIN_URL = 'https://skareapp.noxgrade.com';
   const BASE_URL = `${ORIGIN_URL}/api`;
   const TOKEN_KEY = 'skare_admin_token';
   const USER_KEY = 'skare_admin_user';
